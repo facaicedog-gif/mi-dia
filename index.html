@@ -972,6 +972,27 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   .grid .list:empty{min-height:34px}
   .grid .list:empty::after{padding:7px 10px;font-size:11.5px}
 }
+/* 2026-12-02 · «LA MÁS IMPORTANTE» (Fabián: «que cuando la pongamos sea la más importante de todas… que la destaque»).
+   Franja propia encima de los cuadros, dorado sobre azul noche; si es de un día futuro, espera en su cuadro con borde dorado. */
+#tope:empty{display:none}
+#tope{margin:0 0 10px;border-radius:16px;padding:3px;background:linear-gradient(120deg,#ffdd7a,#f0a91b 45%,#ffdd7a);box-shadow:0 10px 24px -10px rgba(217,162,27,.85);animation:tope 2.4s ease-in-out infinite}
+#tope .tin{border-radius:13px;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);padding:10px}
+#tope .th{color:#ffdd7a;font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;margin:0 2px 7px}
+#tope .card,#tope .card[data-q="1"]{background:none;border:0;color:#fff;padding:4px 2px;gap:11px;align-items:center;cursor:pointer;box-shadow:none}
+#tope .card+.card{border-top:1px solid rgba(255,255,255,.22);border-radius:0;margin-top:6px;padding-top:10px}
+#tope .card .tt{font-size:18px;font-weight:800;line-height:1.25;color:#fff}
+#tope .card .chk,#tope .card[data-q="1"] .chk{border-color:#ffdd7a;background:rgba(255,255,255,.1);color:transparent}
+#tope .card .due,#tope .card[data-q="1"] .due{background:#ffdd7a!important;color:#0b1f5c!important;font-weight:800;font-size:12px}
+#tope .card .from{background:rgba(255,255,255,.2);color:#fff}
+@keyframes tope{50%{box-shadow:0 10px 30px -6px rgba(240,169,27,1),0 0 0 4px rgba(255,221,122,.35)}}
+@media (prefers-reduced-motion:reduce){#tope{animation:none}}
+.card.top:not(.done){border:2px solid #e0a11b}
+.card.top:not(.done) .tt::before{content:'⭐ '}
+#tope .card.top{border:0}#tope .card.top .tt::before{content:none}
+#f-top{display:none;width:100%;align-items:center;gap:10px;margin-top:10px;padding:12px;border-radius:13px;border:2px dashed #e0a11b;background:#fffbeb;color:#7a4b00;text-align:left}
+#f-top.show{display:flex}#f-top span{font-size:22px;filter:grayscale(1);opacity:.6}#f-top strong{display:block;font-size:14px}#f-top small{font-size:11.5px}
+#f-top.on{border-style:solid;border-color:#f0a91b;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);color:#fff}
+#f-top.on span{filter:none;opacity:1}#f-top.on strong{color:#ffdd7a}
 </style>
 </head>
 <body class="out">
@@ -1024,6 +1045,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <div id="asg-in"></div>
     <div id="focus"></div>
     <div id="ppl"></div>
+    <div id="tope"></div>
     <div class="grid" id="grid">
       <div class="quad" data-q="1"><div class="qh"><div><strong>Hacer ya</strong><small>Urgente e importante</small></div><span></span></div><div class="list"></div></div>
       <div class="quad" data-q="2"><div class="qh"><div><strong>Planear</strong><small>Importante, sin afán</small></div><span></span></div><div class="list"></div></div>
@@ -1077,6 +1099,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <button type="button" data-q="3"><strong>Salir rápido</strong><small>Urgente, poco importante</small></button>
     <button type="button" data-q="4"><strong>Después</strong><small>Ni urgente ni importante</small></button>
   </div>
+  <button type="button" id="f-top" aria-pressed="false"><span>⭐</span><div><strong>La más importante del día</strong><small>Va arriba de todo y su aviso llega destacado</small></div></button>
   <div id="atl-tbox" style="display:none"><div class="lbl">En tu agenda de Atlas</div>
     <div class="atlpick" id="atl-tpick" role="group" aria-label="En tu agenda de Atlas"><button type="button" data-atl="t">Con el título</button><button type="button" data-atl="o">Solo «Ocupado»</button><button type="button" data-atl="n">No</button></div>
     <small id="atl-tnote"></small></div>
@@ -1304,6 +1327,8 @@ function parseEs(text){
     due.setHours(h!=null?h:9,mi,0,0);
     if(!base&&due<now)due.setDate(due.getDate()+1);
   }
+  // 2-dic · «…, la más importante» al final o al comienzo: la marca como la más importante del día
+  let top=false;s=s.replace(/[\s,;.:-]*(?:(?:que\s+)?(?:es|como)\s+)?la\s+m[aá]s\s+importante(?:\s+(?:de\s+todas|del\s+d[ií]a))?[\s.!]*$|^\s*la\s+m[aá]s\s+importante(?:\s+(?:de\s+todas|del\s+d[ií]a))?\s*[:,]\s*/i,()=>{top=true;return ' '});
   const urgent=/\burgente\b/i.test(s), important=/\b(importante|prioritario|prioridad)\b/i.test(s);
   s=s.replace(/[,;.\s]*\b(es\s+|muy\s+|con\s+)*(urgente|importante|prioritario|prioridad)\b/gi,' ');
   s=s.replace(/\s+/g,' ').replace(/^[\s,;.:-]+|[\s,;:-]+$/g,'');
@@ -1320,14 +1345,14 @@ function parseEs(text){
     if(eh!=null){end=new Date(due);end.setHours(eh,em,0,0);if(end<=due)end=null}
     else if(durM)end=new Date(due.getTime()+durM*6e4);
   }
-  return {title:s,due,end,urgent,important,rep,dows};
+  return {title:s,due,end,urgent,important,rep,dows,top};
 }
 
 /* ---------- pintar ---------- */
 function cardEl(t,o){
   o=o||{};
   const c=document.createElement('div');
-  c.className='card'+(t.done&&!o.plain?' done':'')+(t.id===newId?' new':'');c.dataset.id=t.id;c.dataset.q=t.q;
+  c.className='card'+(t.done&&!o.plain?' done':'')+(t.id===newId?' new':'')+(t.top?' top':'');c.dataset.id=t.id;c.dataset.q=t.q;
   c.innerHTML='<button class="chk" aria-label="Marcar como hecha">'+CHECK+'</button><div class="ct"><div class="tt"></div></div>';
   c.querySelector('.tt').textContent=t.title;
   if(t.atlas){
@@ -1466,7 +1491,12 @@ function render(){
   // llevaba a otro lado queda como numerito en su pestaña de abajo (programadas → Calendario).
   const f=$('#focus');f.innerHTML='';
   // el tablero muestra lo de hoy, lo atrasado y lo que no tiene fecha; lo futuro espera en el calendario
-  const kToday=ymd(now),board=open.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open.length-board.length;
+  const kToday=ymd(now),board0=open.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open.length-board0.length;
+  // 2-dic · La más importante (de hoy, atrasada o sin fecha) sale del cuadro y va en su franja, encima de todo.
+  const esTope=t=>t.top&&(!t.due||dueK(t)<=kToday),board=board0.filter(t=>!esTope(t)),topes=board0.filter(esTope).sort((a,b)=>(a.due?tStart(a):9e15)-(b.due?tStart(b):9e15));
+  {const T=$('#tope');T.textContent='';
+   if(topes.length){const i=document.createElement('div');i.className='tin';const h=document.createElement('div');h.className='th';h.textContent=topes.length===1?'⭐ La más importante':'⭐ Las más importantes';i.appendChild(h);
+    topes.forEach(t=>i.appendChild(cardEl(t)));T.appendChild(i)}}
   {const cn=$('#cal-n');if(cn){cn.textContent=fut>99?'99+':fut;cn.classList.toggle('on',fut>0)}}
   // tablero
   $$('.quad').forEach(q=>{
@@ -1604,6 +1634,18 @@ $$('nav .tab').forEach(b=>b.onclick=()=>{
 /* ---------- hoja: crear y editar ---------- */
 const fT=$('#f-title'),fD=$('#f-date'),fH=$('#f-time'),fE=$('#f-end'),fR=$('#f-rep');
 let newId=null,editing=null,pickQ=2,dateTouched=false,quadTouched=false,repTouched=false,endTouched=false,fixed=false,parsed=null,freeAt=null;
+// 2-dic · Una sola por día: marcar otra del mismo día le quita la estrella a la anterior (si todo se destaca, nada se destaca).
+let topSel=false,topTouched=false;
+const topDia=due=>{const h=ymd(new Date()),k=due?ymd(new Date(due)):h;return k<h?h:k};
+function setTop(v){topSel=v;const b=$('#f-top');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
+// No aplica a las repetitivas (se marca la de un día, ya creada) ni a lo que le asignas a otra persona.
+function topShow(){$('#f-top').classList.toggle('show',!(!editing&&(fR.value||asgWanted())))}
+function ponTop(t,v){
+  if(!v){delete t.top;return}
+  t.top=true;const k=topDia(t.due);
+  S.tasks.forEach(x=>{if(x!==t&&x.top&&!x.done&&topDia(x.due)===k)delete x.top});
+}
+$('#f-top').onclick=()=>{topTouched=true;setTop(!topSel)};
 function setQ(q){pickQ=q;$$('#qpick button').forEach(b=>b.classList.toggle('sel',+b.dataset.q===q))}
 const DEF=30; // minutos que ocupa una actividad si no se dice hasta cuándo va
 function setDue(d,e){
@@ -1675,6 +1717,7 @@ function openSheet(t,pre){
   $('#hint').textContent=pre?'Te enviaron este pendiente · revísalo y guarda':'';
   $('#f-del').style.display=t?'':'none';$('#f-share').style.display=t?'':'none';
   $('#rep-box').style.display=t?'none':'';
+  topTouched=!!(t||pre);setTop(!!(t&&t.top));
   $('#f-wk').checked=false;dowSel=[];wkShow();
   $('#f-save').textContent=t?'Guardar cambios':'Guardar';
   asSel=[];asOther=false;asMe=false;$('#as-mail').value='';$('#as-nota').value='';paintWho();
@@ -1698,6 +1741,7 @@ function onText(){
   $('#hint').className='';freeAt=null;
   if(!dateTouched)setDue(parsed.due,parsed.end);
   if(!repTouched){fR.value=parsed.rep||'';if(parsed.dows&&parsed.dows.length)dowSel=parsed.dows.slice()}
+  if(!topTouched)setTop(!!parsed.top);
   wkShow();
   const due=getDue(),bits=[];
   if(due)bits.push('Te aviso '+fmtDue(due).toLowerCase());
@@ -1728,7 +1772,7 @@ function wkShow(){
   $('#f-wkl').classList.toggle('show',fR.value==='m'||fR.value==='y');
   const w=fR.value==='w';$('#f-dows').classList.toggle('show',w);
   if(w&&!dowSel.length){const d=getDue();dowSel=[(d||new Date()).getDay()]}
-  paintDows();
+  paintDows();topShow();
 }
 $('#f-dows').onclick=e=>{
   const b=e.target.closest('[data-dow]');if(!b)return;
@@ -1818,13 +1862,15 @@ $('#sheet').addEventListener('submit',e=>{
     if(editing.due!==iso)editing.band=iso?bandOf(iso):undefined;
     Object.assign(editing,{title,due:iso,end:eiso,q:pickQ});
     if(atlasLink)editing.atl=atlSel;
+    ponTop(editing,topSel);
   }else{
     newId=uid();
     S.tasks.push({id:newId,title,q:pickQ,due:iso,end:eiso,done:false,notified:!!(due&&due<=now),order:-1,created:Date.now(),band:due?bandOf(iso):undefined,atl:atlasLink?atlSel:undefined});
+    if(topSel)ponTop(S.tasks[S.tasks.length-1],true);
   }
   reorder();save();closeSheet();render();newId=null;
   const later=due&&dayDiff(due)>30;
-  toast(later?'Queda en el calendario · '+fmtDue(due).toLowerCase():due&&due>now?'Listo · te aviso '+fmtDue(due).toLowerCase():'Guardado en «'+QN[pickQ]+'»');
+  toast(topSel?'⭐ Guardada como la más importante'+(due&&due>now?' · te aviso '+fmtDue(due).toLowerCase():''):later?'Queda en el calendario · '+fmtDue(due).toLowerCase():due&&due>now?'Listo · te aviso '+fmtDue(due).toLowerCase():'Guardado en «'+QN[pickQ]+'»');
   if(due)ask();
 });
 $('#f-del').onclick=async()=>{
@@ -2245,6 +2291,8 @@ async function pushSub(){
   if(!sub){const k=await api('key');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)})}
   return sub;
 }
+// 2-dic · El celular no deja cambiar el color del aviso: la más importante se distingue por el texto.
+const avTit=t=>t.top?'⭐🚨 LA MÁS IMPORTANTE: '+t.title:t.title;
 // El servidor sólo recibe los recordatorios futuros: título, cuadrante y hora.
 async function syncNow(){
   try{
@@ -2252,7 +2300,7 @@ async function syncNow(){
     const sub=await pushSub();if(!sub)return false;
     const now=Date.now();
     const reminders=(sess?S.tasks:[]).filter(t=>!t.done&&t.due&&new Date(t.due).getTime()>now)
-      .map(t=>({id:t.id,title:t.title,body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),due:t.due}))
+      .map(t=>({id:t.id,title:avTit(t),body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),due:t.due}))
       // los de Atlas llevan a quién llamar; el servidor borra cada uno apenas lo envía
       .concat((sess?ATLAS:[]).filter(t=>t.due&&new Date(t.due).getTime()>now).map(atlasAviso))
       .sort((a,b)=>new Date(a.due)-new Date(b.due)).slice(0,200);
@@ -2299,14 +2347,14 @@ function chime(){
   }catch(e){}
 }
 async function notify(t){
-  toast('⏰ '+t.title);chime();
+  toast((t.top?'':'⏰ ')+avTit(t));chime();if(t.top)setTimeout(chime,1500);   // 2-dic · la más importante suena dos veces
   if(navigator.vibrate)navigator.vibrate([200,90,200,90,450]);   // 13-nov · patrón propio (sólo Android; el iPhone no deja vibrar desde la web)
   if(pushOn)return; // el servidor ya envía este aviso
   if(!canNotify||Notification.permission!=='granted')return;
   const opt={body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),tag:t.id,silent:false,icon:'icon-192.png',badge:'icon-192.png',data:{id:t.id}};
   try{
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
-    if(reg)await reg.showNotification(t.title,opt);else new Notification(t.title,opt);
+    if(reg)await reg.showNotification(avTit(t),opt);else new Notification(avTit(t),opt);
   }catch(e){}
 }
 function tick(){
@@ -4173,6 +4221,7 @@ function paintWho(){
   $('#as-box').classList.toggle('show',show);
   if(!show){asSel=[];asOther=false;asMe=false}
   if(!asgWanted())asMe=false;
+  topShow();
   const w=$('#as-who');w.textContent='';
   const B=(name,label,key,add,on)=>{
     const b=document.createElement('button');b.type='button';b.dataset.who=key;
