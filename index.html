@@ -989,6 +989,8 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 .card.top:not(.done){border:2px solid #e0a11b}
 .card.top:not(.done) .tt::before{content:'⭐ '}
 #tope .card.top{border:0}#tope .card.top .tt::before{content:none}
+#tope .card.top+.card.top{border-top:1px solid rgba(255,255,255,.22)}
+#tope .card:not(:only-of-type) .tt{font-size:16px}   /* con 2 o 3 la franja no se come la pantalla */
 #f-top{display:none;width:100%;align-items:center;gap:10px;margin-top:10px;padding:12px;border-radius:13px;border:2px dashed #e0a11b;background:#fffbeb;color:#7a4b00;text-align:left}
 #f-top.show{display:flex}#f-top span{font-size:22px;filter:grayscale(1);opacity:.6}#f-top strong{display:block;font-size:14px}#f-top small{font-size:11.5px}
 #f-top.on{border-style:solid;border-color:#f0a91b;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);color:#fff}
@@ -1099,7 +1101,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <button type="button" data-q="3"><strong>Salir rápido</strong><small>Urgente, poco importante</small></button>
     <button type="button" data-q="4"><strong>Después</strong><small>Ni urgente ni importante</small></button>
   </div>
-  <button type="button" id="f-top" aria-pressed="false"><span>⭐</span><div><strong>La más importante del día</strong><small>Va arriba de todo y su aviso llega destacado</small></div></button>
+  <button type="button" id="f-top" aria-pressed="false"><span>⭐</span><div><strong>De las más importantes del día</strong><small>Hasta 3 por día · van arriba de todo y su aviso llega destacado</small></div></button>
   <div id="atl-tbox" style="display:none"><div class="lbl">En tu agenda de Atlas</div>
     <div class="atlpick" id="atl-tpick" role="group" aria-label="En tu agenda de Atlas"><button type="button" data-atl="t">Con el título</button><button type="button" data-atl="o">Solo «Ocupado»</button><button type="button" data-atl="n">No</button></div>
     <small id="atl-tnote"></small></div>
@@ -1634,17 +1636,16 @@ $$('nav .tab').forEach(b=>b.onclick=()=>{
 /* ---------- hoja: crear y editar ---------- */
 const fT=$('#f-title'),fD=$('#f-date'),fH=$('#f-time'),fE=$('#f-end'),fR=$('#f-rep');
 let newId=null,editing=null,pickQ=2,dateTouched=false,quadTouched=false,repTouched=false,endTouched=false,fixed=false,parsed=null,freeAt=null;
-// 2-dic · Una sola por día: marcar otra del mismo día le quita la estrella a la anterior (si todo se destaca, nada se destaca).
+// 2-dic · Hasta TOP_MAX por día (empezó en una; Fabián, el mismo día: «al menos 2 o 3 debería dejarme»). La que pase del tope
+// no se guarda con estrella ni se la quita a otra: se avisa y él decide.
+const TOP_MAX=3;
 let topSel=false,topTouched=false;
 const topDia=due=>{const h=ymd(new Date()),k=due?ymd(new Date(due)):h;return k<h?h:k};
 function setTop(v){topSel=v;const b=$('#f-top');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
 // No aplica a las repetitivas (se marca la de un día, ya creada) ni a lo que le asignas a otra persona.
 function topShow(){$('#f-top').classList.toggle('show',!(!editing&&(fR.value||asgWanted())))}
-function ponTop(t,v){
-  if(!v){delete t.top;return}
-  t.top=true;const k=topDia(t.due);
-  S.tasks.forEach(x=>{if(x!==t&&x.top&&!x.done&&topDia(x.due)===k)delete x.top});
-}
+function ponTop(t,v){if(v)t.top=true;else delete t.top}
+const topsDe=(due,menos)=>{const k=topDia(due);return S.tasks.filter(x=>x!==menos&&x.top&&!x.done&&topDia(x.due)===k)};
 $('#f-top').onclick=()=>{topTouched=true;setTop(!topSel)};
 function setQ(q){pickQ=q;$$('#qpick button').forEach(b=>b.classList.toggle('sel',+b.dataset.q===q))}
 const DEF=30; // minutos que ocupa una actividad si no se dice hasta cuándo va
@@ -1848,6 +1849,15 @@ $('#sheet').addEventListener('submit',e=>{
     S.rules.push(r);materialize();reorder();save();closeSheet();render();
     toast('Listo · '+ruleText(r).toLowerCase());ask();return;
   }
+  // el tope sólo se revisa al ponerle la estrella o al pasarla a otro día
+  if(topSel&&!(editing&&editing.top&&topDia(editing.due)===topDia(due))){
+    const ya=topsDe(due,editing);
+    if(ya.length>=TOP_MAX){
+      clearHint();const el=$('#hint');el.className='bad';
+      el.textContent='Ese día ya tiene '+ya.length+' destacadas: '+ya.map(x=>'«'+x.title+'»').join(', ')+'. Quítale la estrella a esta o a una de ellas.';
+      toast('Máximo '+TOP_MAX+' destacadas por día');el.scrollIntoView({block:'center'});return;
+    }
+  }
   const iso=due?due.toISOString():null,eiso=due?end.toISOString():null;
   if(due){
     // sólo se revisa si es nueva o si le cambiaste el horario
@@ -1870,7 +1880,7 @@ $('#sheet').addEventListener('submit',e=>{
   }
   reorder();save();closeSheet();render();newId=null;
   const later=due&&dayDiff(due)>30;
-  toast(topSel?'⭐ Guardada como la más importante'+(due&&due>now?' · te aviso '+fmtDue(due).toLowerCase():''):later?'Queda en el calendario · '+fmtDue(due).toLowerCase():due&&due>now?'Listo · te aviso '+fmtDue(due).toLowerCase():'Guardado en «'+QN[pickQ]+'»');
+  toast(topSel?'⭐ Guardada entre las más importantes'+(due&&due>now?' · te aviso '+fmtDue(due).toLowerCase():''):later?'Queda en el calendario · '+fmtDue(due).toLowerCase():due&&due>now?'Listo · te aviso '+fmtDue(due).toLowerCase():'Guardado en «'+QN[pickQ]+'»');
   if(due)ask();
 });
 $('#f-del').onclick=async()=>{
@@ -2292,7 +2302,7 @@ async function pushSub(){
   return sub;
 }
 // 2-dic · El celular no deja cambiar el color del aviso: la más importante se distingue por el texto.
-const avTit=t=>t.top?'⭐🚨 LA MÁS IMPORTANTE: '+t.title:t.title;
+const avTit=t=>t.top?'⭐🚨 MUY IMPORTANTE: '+t.title:t.title;
 // El servidor sólo recibe los recordatorios futuros: título, cuadrante y hora.
 async function syncNow(){
   try{
