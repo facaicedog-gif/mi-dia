@@ -995,6 +995,16 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 #f-top.show{display:flex}#f-top span{font-size:22px;filter:grayscale(1);opacity:.6}#f-top strong{display:block;font-size:14px}#f-top small{font-size:11.5px}
 #f-top.on{border-style:solid;border-color:#f0a91b;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);color:#fff}
 #f-top.on span{filter:none;opacity:1}#f-top.on strong{color:#ffdd7a}
+/* 2026-12-02 · Dos a la misma hora en UNA casilla (Fabián: «que queden las dos sobre la misma casilla, identificando que son a
+   la misma hora»). Siguen siendo dos tarjetas (cada una se marca, se abre y se arrastra); sólo se ven pegadas. */
+.card.j1.j1,.card.j2.j2{border:2px solid var(--blue)}
+.card.j1.j1{border-bottom:1px dashed var(--blue-border);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.card.j2.j2{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.list .card.j2{margin-top:-7px}
+.grp .card.j1{margin-bottom:0}
+.card .par{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:99px;background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-border);font-size:10.5px;font-weight:700}
+.card.j2 .par{display:none}
+@media (max-width:699px){.list .card.j2{margin-top:-5px}.grid .card.j1 .par{display:none}.grid .card .hr small.mh{color:var(--blue);font-weight:800}}
 </style>
 </head>
 <body class="out">
@@ -1351,6 +1361,28 @@ function parseEs(text){
 }
 
 /* ---------- pintar ---------- */
+// La otra pendiente que empieza a la misma hora (de hoy en adelante). Si hay más de una (datos de antes), no se une ninguna.
+function parDe(t){
+  if(t.done||!t.due||dayDiff(new Date(t.due))<0)return null;
+  const m=x=>Math.floor(tStart(x)/6e4),k=m(t),L=S.tasks.concat(ATLAS).filter(x=>x.id!==t.id&&!x.done&&x.due&&m(x)===k);
+  return L.length===1?L[0]:null;
+}
+// pone cada pareja seguida, en el lugar de la que va primero
+function juntar(L){
+  const out=[],ya=new Set();
+  L.forEach(t=>{if(ya.has(t.id))return;out.push(t);ya.add(t.id);const p=parDe(t);if(p&&!ya.has(p.id)&&L.includes(p)){out.push(p);ya.add(p.id)}});
+  return out;
+}
+// en el tablero y en el calendario: las dos tarjetas seguidas de una pareja se ven como una sola casilla
+function unir(box){
+  const C=[...box.querySelectorAll('.card')];
+  for(let i=0;i+1<C.length;i++){
+    const t=byId(C[i].dataset.id),p=t&&parDe(t);if(!p||p.id!==C[i+1].dataset.id)continue;
+    C[i].classList.add('j1');C[i+1].classList.add('j2');
+    const s=C[i+1].querySelector('.hr');if(s){s.textContent='';const x=document.createElement('small');x.className='mh';x.textContent='misma hora';s.appendChild(x)}
+    i++;
+  }
+}
 function cardEl(t,o){
   o=o||{};
   const c=document.createElement('div');
@@ -1387,6 +1419,7 @@ function cardEl(t,o){
   }
   if(t.de){const g=document.createElement('span');g.className='from';g.textContent='de '+t.de+(t.con?' · con '+t.con.map(n=>n.split(' ')[0]).join(' y '):'');c.querySelector('.ct').appendChild(g)}
   else if(Array.isArray(t.con)&&t.con.length){const g=document.createElement('span');g.className='from';g.textContent='con '+t.con.map(n=>String(n).split(' ')[0]).join(' y ');c.querySelector('.ct').appendChild(g)}   // 15-nov · tu copia de una tarea que también enviaste
+  {const p=parDe(t);if(p){const g=document.createElement('div');g.className='par';g.textContent='⏱ Misma hora que «'+(p.title.length>34?p.title.slice(0,33)+'…':p.title)+'»';c.querySelector('.ct').appendChild(g)}}
   if(o.tag&&!t.done){const g=document.createElement('span');g.className='tag';g.textContent=QN[t.q];(c.querySelector('.due')||c.querySelector('.ct')).appendChild(g)}
   return c;
 }
@@ -1506,7 +1539,7 @@ function render(){
     // 13-nov · Los de Atlas que no has movido (order -1) iban en el orden de Atlas: del más viejo al más nuevo. Con 37
     // atrasados, el pendiente de hoy de Nelson quedó de número 37. Ahora: los de hoy primero (por hora), luego los
     // atrasados del más reciente al más viejo, luego lo que viene. Lo que tú ordenaste se respeta.
-    const items=board.filter(t=>t.q===n).sort((a,b)=>a.order-b.order||(a.atlas&&b.atlas&&a.order<0?atlasRango(a)-atlasRango(b):0));
+    const items=juntar(board.filter(t=>t.q===n).sort((a,b)=>a.order-b.order||(a.atlas&&b.atlas&&a.order<0?atlasRango(a)-atlasRango(b):0)));
     // 17-nov · Fabián: «me aparecen muchas en un mismo cuadro… que aparezcan unas 4 o 5 las más urgentes y vayan
     // apareciendo según se ejecuten». Maqueta aprobada: maqueta-tope-y-reparto.html. Se ven las primeras TOPE_Q en el orden
     // de siempre (lo que tú ordenaste; lo de Atlas: hoy por hora, luego lo atrasado); el resto queda en «+N más», que las
@@ -1515,15 +1548,17 @@ function render(){
     // número… se desplieguen para poder verlas y acomodar». Ahora: 3 por cuadro; el NÚMERO del cuadro abre y cierra
     // (y la línea fina «+N más» también, para quien no sepa que el número se toca). Abierto, el cuadro ocupa todo el
     // ancho: las tarjetas quedan más anchas y más bajas, y se arrastran como siempre (a otro cuadro, o para ordenarlas).
-    const sobran=items.length>TOPE_Q, abierto=sobran&&!!quadAbierto[n], vis=sobran&&!abierto?items.slice(0,TOPE_Q):items;
+    // 2-dic · si el corte parte una pareja de la misma hora, entra también la segunda
+    const parT=items[TOPE_Q]&&parDe(items[TOPE_Q]),corte=TOPE_Q+(parT&&parT.id===items[TOPE_Q-1].id?1:0);
+    const sobran=items.length>corte, abierto=sobran&&!!quadAbierto[n], vis=sobran&&!abierto?items.slice(0,corte):items;
     OCULTAS[n]=items.slice(vis.length).map(t=>t.id);
     q.classList.toggle('abierto',abierto);
-    list.textContent='';vis.forEach(t=>list.appendChild(cardEl(t,{hora:true})));
+    list.textContent='';vis.forEach(t=>list.appendChild(cardEl(t,{hora:true})));unir(list);
     const alternar=e=>{e.stopPropagation();quadAbierto[n]=!abierto;render();if(!abierto)q.scrollIntoView({block:'nearest',behavior:'smooth'})};
     if(sobran){
       const b=document.createElement('button');b.type='button';b.className='qmas';
-      if(abierto)b.textContent='Ver solo las '+TOPE_Q+' primeras';
-      else{const r=items.length-TOPE_Q,hoyK=ymd(now),deHoy=OCULTAS[n].map(byId).filter(t=>t&&t.due&&dueK(t)<=hoyK).length;
+      if(abierto)b.textContent='Ver solo las '+corte+' primeras';
+      else{const r=items.length-corte,hoyK=ymd(now),deHoy=OCULTAS[n].map(byId).filter(t=>t&&t.due&&dueK(t)<=hoyK).length;
         b.textContent='+'+r+' más'+(deHoy===r?' para hoy':'')}
       b.addEventListener('click',alternar);
       list.appendChild(b);
@@ -1532,7 +1567,7 @@ function render(){
     const num=q.querySelector('.qh span');
     num.textContent=items.length+(sobran?(abierto?' ▴':' ▾'):'');
     num.classList.toggle('abre',sobran);
-    num.setAttribute('role',sobran?'button':'');num.setAttribute('aria-label',sobran?(abierto?'Mostrar solo '+TOPE_Q:'Ver las '+items.length):'');
+    num.setAttribute('role',sobran?'button':'');num.setAttribute('aria-label',sobran?(abierto?'Mostrar solo '+corte:'Ver las '+items.length):'');
     num.onclick=sobran?alternar:null;
   });
   saltosPaint(board);   // 25-nov · etiquetas laterales
@@ -1573,7 +1608,7 @@ function render(){
     if(!items.length)return;
     const s=document.createElement('div');s.className='grp '+(cls||'');
     s.innerHTML='<h2>'+title+' · '+items.length+'</h2>';
-    items.forEach(t=>s.appendChild(cardEl(t,typeof opt==='function'?opt(t):opt)));A.appendChild(s);
+    items.forEach(t=>s.appendChild(cardEl(t,typeof opt==='function'?opt(t):opt)));unir(s);A.appendChild(s);
   };
   const byDue=(a,b)=>new Date(a.due)-new Date(b.due);
   if(past){
@@ -1662,18 +1697,31 @@ function getEnd(due){
   return e;
 }
 function clearHint(){const el=$('#hint');el.textContent='';el.className='';freeAt=null;hintAct=null}
-/* ---------- que no se crucen dos actividades ---------- */
+/* ---------- que no se crucen más de dos actividades ----------
+   2-dic · Fabián: «se debería dejar poner hasta dos a la misma hora… si tengo seguimiento en Atlas pero necesito hacer alguna
+   diligencia». Antes se bloqueaba al primer cruce; ahora caben SIMUL a la vez y se avisa con cuál coincide. */
+const SIMUL=2;
 const tStart=t=>new Date(t.due).getTime(),tEnd=t=>t.end?new Date(t.end).getTime():tStart(t)+DEF*6e4;
-function clash(s,e,skip){
-  const c=S.tasks.concat(ATLAS).find(t=>!t.done&&t.due&&t.id!==skip&&tStart(t)<e&&tEnd(t)>s);
-  if(c)return c;
+// todo lo que se cruza con [s,e)
+function cruces(s,e,skip){
+  const L=S.tasks.concat(ATLAS).filter(t=>!t.done&&t.due&&t.id!==skip&&tStart(t)<e&&tEnd(t)>s);
   // repetitivas cuyas tarjetas de ese día todavía no existen
   const d=new Date(s),k=ymd(d);
   for(const r of S.rules){
     if((r.gen&&k<=r.gen)||!ruleHits(r,d))continue;
     const [hh,mm]=r.time.split(':').map(Number);
     const rs=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,mm).getTime(),re=rs+(r.dur||DEF)*6e4;
-    if(rs<e&&re>s)return {title:r.title,due:new Date(rs).toISOString(),end:new Date(re).toISOString()};
+    if(rs<e&&re>s)L.push({title:r.title,due:new Date(rs).toISOString(),end:new Date(re).toISOString()});
+  }
+  return L;
+}
+// Lo que impide usar [s,e): sólo si en algún instante ya hay SIMUL a la vez. Devuelve, de esas, la que termina primero
+// (nextFree sigue buscando desde ahí). Tres seguidas dentro de una larga no cuentan como simultáneas entre sí.
+function clash(s,e,skip){
+  const L=cruces(s,e,skip);if(L.length<SIMUL)return null;
+  for(const x of [s].concat(L.map(tStart).filter(x=>x>s)).sort((a,b)=>a-b)){
+    const a=L.filter(t=>tStart(t)<=x&&tEnd(t)>x);
+    if(a.length>=SIMUL){const c=a.reduce((m,t)=>tEnd(t)<tEnd(m)?t:m);return Object.assign({},c,{con:a})}
   }
   return null;
 }
@@ -1697,7 +1745,7 @@ function ruleClash(r){
 function blockMsg(c,s,dur,skip){
   const nf=s!=null?nextFree(s,dur,skip):null,el=$('#hint');
   freeAt=nf!=null?{s:nf,e:nf+dur}:null;el.className='bad';
-  el.textContent='Ese horario ya lo ocupa «'+c.title+'» ('+spanTxt(c)+').'+(nf!=null?' Toca aquí para usar el siguiente espacio libre: '+fmtDue(new Date(nf)).toLowerCase():' Elige otra hora.');
+  el.textContent=(c.con&&c.con.length>1?'A esa hora ya tienes '+c.con.length+': '+c.con.map(t=>'«'+t.title+'»').join(' y ')+' ('+spanTxt(c)+').':'Ese horario ya lo ocupa «'+c.title+'» ('+spanTxt(c)+').')+(nf!=null?' Toca aquí para usar el siguiente espacio libre: '+fmtDue(new Date(nf)).toLowerCase():' Elige otra hora.');
   toast('Ese horario ya está ocupado');el.scrollIntoView({block:'center'});
 }
 function getDue(){
@@ -1733,7 +1781,9 @@ function closeSheet(){micOff();document.body.classList.remove('sheet');fT.blur()
 function autoQ(){
   if(quadTouched)return;
   const due=getDue();
-  setQ(parsed&&parsed.urgent?1:due?bandOf(due):2);
+  // 2-dic · si ya hay una a esa misma hora, la nueva va a su cuadro para que queden en la misma casilla
+  const par=due&&!(parsed&&parsed.urgent)&&S.tasks.concat(ATLAS).find(x=>!x.done&&x.due&&x!==editing&&Math.floor(tStart(x)/6e4)===Math.floor(due/6e4));
+  setQ(parsed&&parsed.urgent?1:par?par.q:due?bandOf(due):2);
 }
 const REPN={d:'todos los días',wd:'de lunes a viernes',w:'cada semana',m:'cada mes',y:'cada año'};
 function onText(){
@@ -1859,11 +1909,13 @@ $('#sheet').addEventListener('submit',e=>{
     }
   }
   const iso=due?due.toISOString():null,eiso=due?end.toISOString():null;
+  let junto=null;
   if(due){
     // sólo se revisa si es nueva o si le cambiaste el horario
     const same=editing&&editing.due===iso&&tEnd(editing)===end.getTime();
     const c=same?null:clash(due.getTime(),end.getTime(),editing&&editing.id);
     if(c){blockMsg(c,due.getTime(),end-due,editing&&editing.id);return}
+    if(!same&&due>now)junto=cruces(due.getTime(),end.getTime(),editing&&editing.id)[0]||null;
   }
   if(editing){
     if(editing.asg&&(editing.due!==iso||editing.end!==eiso))asgSend({accion:'avance',id:editing.asg,due:iso,fin:eiso});
@@ -1881,6 +1933,7 @@ $('#sheet').addEventListener('submit',e=>{
   reorder();save();closeSheet();render();newId=null;
   const later=due&&dayDiff(due)>30;
   toast(topSel?'⭐ Guardada entre las más importantes'+(due&&due>now?' · te aviso '+fmtDue(due).toLowerCase():''):later?'Queda en el calendario · '+fmtDue(due).toLowerCase():due&&due>now?'Listo · te aviso '+fmtDue(due).toLowerCase():'Guardado en «'+QN[pickQ]+'»');
+  if(junto)toast($('#toast').textContent+' · se cruza con «'+junto.title+'»');
   if(due)ask();
 });
 $('#f-del').onclick=async()=>{
