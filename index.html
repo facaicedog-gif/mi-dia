@@ -2534,7 +2534,9 @@ async function atlasCall(llamada,enlace,keepalive){
   j.status=r.status;return j;
 }
 function atlasMap(e){
-  const id='A:'+e.id,due=e.fecha||null,hh=atlasHechoDe(e.company_id);
+  // 1-dic · Fabián: «si tengo algo que hacer a la 1 p. m., que me avise a esa hora, y así de forma consecutiva». Las de
+  // Atlas sin hora propia (las 9:00 en punto) traen su turno del servidor (9:00, 9:30, 10:00…): la tarjeta y el aviso dicen lo mismo.
+  const id='A:'+e.id,due=e.turno||e.fecha||null,hh=atlasHechoDe(e.company_id);
   // 25-nov · Sin lugar propio y con la empresa gestionada hace poco: al final de «Después» (ver atlasMarcarHecho).
   let p=atlasPrefs[id]||(hh?{q:4,band:bandOf(due),order:Math.floor(hh/1000)}:{});
   // 26-nov · Fabián reprogramó 2 seguimientos (p. ej. Nutramerican al 18-dic, mismo id en Atlas) y seguían en «Hacer ya»:
