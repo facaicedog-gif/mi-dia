@@ -468,8 +468,8 @@ body.asheet #asheet{transform:none}
 #redov .racts a{background:#1f9d55;color:#fff;flex:1.6}
 #redov .racts button{background:var(--q4b);color:var(--ink)}
 #redov.cargando textarea{opacity:.55}
-#a-como{display:flex;gap:7px}
-#a-como button{flex:1;padding:10px;border-radius:12px;background:var(--q4b);font-weight:700;font-size:13.5px}
+#a-como{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#a-como button{padding:10px;border-radius:12px;background:var(--q4b);font-weight:700;font-size:13.5px}
 #a-como button.on{background:var(--blue);color:#fff}
 #a-nota{width:100%;min-height:74px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;color:var(--ink);background:var(--card);resize:vertical}
 #a-err{color:var(--q1);font-size:13px;font-weight:600;min-height:18px;margin-top:6px}
@@ -1129,7 +1129,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   <button type="button" class="big" id="a-emp">Ver la empresa y anotar cómo me fue</button>
   <div id="a-ask">
     <div class="lbl" id="a-como-l">¿Cómo salió?</div>
-    <div id="a-como"><button type="button" data-como="contesto" class="on">Contestó</button><button type="button" data-como="no_contesta">No contestó</button></div>
+    <div id="a-como"><button type="button" data-como="contesto">📞 Contestó</button><button type="button" data-como="no_contesta">📵 No contestó</button><button type="button" data-como="escribi_whatsapp">💬 Le escribí por WhatsApp</button><button type="button" data-como="escribi_correo">✉️ Le escribí por correo</button></div>
     <div class="lbl" id="a-nota-l">Nota para Atlas</div>
     <textarea id="a-nota"></textarea>
   </div>
@@ -2945,10 +2945,12 @@ function redactarWa(o){
   pedir('',false);
 }
 /* ---------- la hoja de un pendiente de Atlas ---------- */
-let aCur=null,aComo='contesto';
+// 2-dic · Nada marcado de antemano, y «Le escribí». Medido: ALIMENTAGRO, IMPORFOOD… se cerraron con «Contestó» (venía marcado y
+// no había otra opción) y la nota decía que se envió WhatsApp: Atlas creyó que respondieron y pasó a «seguimiento 1 de 3».
+let aCur=null,aComo='';
 const soloDig=s=>String(s||'').replace(/\D/g,'');
 function openAtlas(t){
-  aCur=t;aComo='contesto';
+  aCur=t;aComo='';
   $('#a-title').textContent=t.title;
   const emp=t.empresa||{},con=t.contacto||{};
   $('#a-who').textContent=[emp.nombre,con.nombre?(con.nombre+(con.cargo?', '+con.cargo:'')):'',atlasTel(t)?'📞 '+telFmt(atlasTel(t)):'',t.due?spanTxt(t):'Sin fecha'].filter(Boolean).join(' · ');
@@ -3424,7 +3426,7 @@ function wsRegistro(){
   const c=wCur;if(!c)return;c.paso='registro';
   const B=$('#w-body');B.textContent='';$('#wsheet').scrollTop=0;
   $('#w-back').textContent='‹ '+(c.nombre||'Empresa');$('#w-sub').textContent='';$('#w-name').textContent='¿Cómo te fue?';
-  let accion=c.resp?'respondio':c.clase==='reunion'?'reunion_hecha':'contesto',dia='no';
+  let accion=c.resp?'respondio':c.clase==='reunion'?'reunion_hecha':'',dia='no';   // 2-dic · sin «Contestaron» marcado de antemano (ver openAtlas)
   // 13-nov · Borrador: si la app se cierra (al volver de una llamada el iPhone a veces la recarga), lo escrito no se pierde.
   const bor=wsBorrador(c.cid);if(bor&&W_RES.some(x=>x[0]===bor.accion))accion=bor.accion;
   const guarda=()=>lsSet(WS_BOR,{cid:c.cid,ev:c.ev||null,nombre:c.nombre||'',accion,nota:($('#w-nota')||{}).value||'',t:Date.now()});
@@ -3477,6 +3479,7 @@ function wsRegistro(){
   go.addEventListener('click',async()=>{
     const f=fechaDe();
     const mal=m=>{err.style.color='var(--q1)';err.textContent=m};
+    if(!accion){mal('Marca arriba cómo te fue.');return}
     if(f===false){mal('Elige el día del siguiente paso, o marca «Ninguno».');return}
     if(f&&f.getTime()<Date.now()-6e4){mal('Esa fecha ya pasó. Elige una que venga.');return}
     // 25-nov · Descartar: el porqué es obligatorio y se confirma (un toque de más no puede costar una empresa).
@@ -3532,13 +3535,20 @@ async function atlasDo(llamada,okMsg){
   try{
     const j=await atlasCall(Object.assign({id:t.aid},llamada));
     if(!j.ok){err.style.color='var(--q1)';err.textContent=j.error||'Atlas no lo guardó. Inténtalo de nuevo.';return}
-    closeAtlas();toast(okMsg);atlasAt=0;
-    if(llamada.operacion==='cerrar'){ATLAS=ATLAS.filter(x=>x.id!==t.id);atlasMarcarHecho(t.cid);render()}   // 25-nov · lo siguiente del ciclo, al final de «Después»
+    closeAtlas();toast(j.aviso||okMsg);atlasAt=0;
+    if(llamada.operacion==='cerrar'||(llamada.operacion==='gestion'&&j.cerrado)){ATLAS=ATLAS.filter(x=>x.id!==t.id);atlasMarcarHecho(t.cid);render()}   // 25-nov · lo siguiente del ciclo, al final de «Después»
     atlasLoad(true);
   }catch(e){err.style.color='var(--q1)';err.textContent='Sin conexión. Lo que escribiste sigue aquí; inténtalo de nuevo.'}
 }
 $('#a-ok').onclick=()=>{
   const t=aCur;if(!t)return;const nota=$('#a-nota').value.trim();
+  const mal=m=>{$('#a-err').style.color='var(--q1)';$('#a-err').textContent=m};
+  if(t.clase==='llamada'){
+    if(!aComo){mal('Marca cómo salió: contestó, no contestó o le escribiste.');return}
+    // «Le escribí» va por la misma operación que la ficha de la empresa (gestion + evento_id): guarda el intento con su canal y
+    // cierra este pendiente. Atlas ya la tenía. La nota aquí es opcional: el botón ya dice qué pasó.
+    if(/^escribi_/.test(aComo)){atlasDo({operacion:'gestion',company_id:t.cid,accion:aComo,nota,evento_id:t.aid},'Guardado en Atlas');return}
+  }
   if(t.clase&&!nota){$('#a-err').style.color='var(--q1)';$('#a-err').textContent='Escribe qué pasó, o usa «Cerrar sin anotar».';return}
   atlasDo({operacion:'cerrar',nota,como:aComo},'Guardado en Atlas');
 };

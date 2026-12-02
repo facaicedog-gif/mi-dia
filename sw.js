@@ -1,5 +1,5 @@
 // Mi día · service worker: funciona sin conexión y muestra los avisos.
-const CACHE = 'midia-v69';
+const CACHE = 'midia-v70';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -54,7 +54,7 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const id = e.notification.tag || '';
-  const abrir = id && id !== 'prueba' && !id.startsWith('asg-');
+  const abrir = id && id !== 'prueba' && !id.startsWith('asg-') && !id.startsWith('nuevos-');
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const c of list) if ('focus' in c) { if (abrir) c.postMessage({ open: id }); return c.focus(); }
