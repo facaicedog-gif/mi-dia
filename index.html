@@ -334,17 +334,21 @@ body.con-saltos #v-board.act #saltos{display:flex}
 .ok{color:#12a150}.no{color:var(--q1)}.pl{color:var(--blue)}.as{color:#7c3aed}
 .day.sel .m span{color:#fff}
 /* 2-dic · actividades de varios días: se arrastra sobre el calendario y quedan como una banda */
-.calg{user-select:none;-webkit-user-select:none}
+.calg,.calg *{user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.calg.eligiendo,.calg.eligiendo *{touch-action:none}
 .day{-webkit-touch-callout:none;position:relative}
+.calg.modo .day.sel:not(.pin){background:var(--q4b);color:var(--ink)}.calg.modo .day.sel:not(.pin) .m span{color:var(--blue)}.calg.modo .day.sel.rg:not(.pin)::after{background:var(--blue)}
+#cal-var{display:block;width:100%;margin-top:10px;padding:11px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:14px}
+#cal-var.on{background:var(--blue);color:#fff}
 .day.rg::after{content:'';position:absolute;left:-2px;right:-2px;bottom:3px;height:4px;background:var(--blue)}
 .day.rg-i::after{left:6px;border-radius:3px 0 0 3px}.day.rg-f::after{right:6px;border-radius:0 3px 3px 0}.day.rg-i.rg-f::after{border-radius:3px}
 .day.sel.rg::after{background:#fff}
 .calg .day.pin{background:var(--blue);color:#fff;opacity:1}.day.pin .m span{color:#fff}
-.caltip{margin:8px 0 0;text-align:center;font-size:12px;font-weight:600;color:var(--mut)}
 #f-rg{display:flex;gap:6px;margin-top:8px}
 #f-rg .chip{flex:1}#f-rg .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 #f-l2{display:none}
-#sheet.varios #f-l2{display:flex}#sheet.varios .drow label.w2{flex:1 0 40%}
+#sheet.varios #f-l2{display:flex}#sheet.varios .drow label{flex:1 0 40%}   /* dos y dos: los días arriba, las horas abajo */
+#sheet.varios .drow input{-webkit-appearance:none;appearance:none;min-height:46px;padding:10px 8px}   /* el iPhone no encoge estos campos si no */
 #sheet.tododia .hh{display:none}
 #sheet.varios #rep-box,#sheet.varios #as-box,#sheet.varios #f-share{display:none!important}
 .card .hr .td{font-size:12.5px;line-height:1.1;text-align:center}
@@ -1457,12 +1461,12 @@ function cardEl(t,o){
     const h=document.createElement('div');h.className='hr';
     if(t.due){
       const dd=new Date(t.due),x=t12(dd),b=document.createElement('b'),ap=document.createElement('i'),s=document.createElement('small');
-      if(t.dia){b.className='td';b.textContent='Todo el día'}
+      if(t.dia){b.className='td';b.textContent='Todo el día'}   // en las de varios días, la fecha ya va en la etiqueta
       else{b.textContent=x[0].indexOf(':')<0?x[0]+':00':x[0];ap.textContent=x[1]==='a. m.'?'am':'pm';b.appendChild(ap)}
       const n=dayDiff(dd),late=dueClass(t)==='late';
       s.textContent=late&&n===0?'atrasada':n===0?'hoy':fmtDay(dd).toLowerCase().replace(/\.$/,'');
       if(late)s.className='late';
-      h.append(b,s);
+      h.append(b);if(!(t.g&&t.dia)||n===0||late)h.append(s);
     }else{const s=document.createElement('small');s.textContent='sin hora';h.appendChild(s)}
     c.insertBefore(h,c.firstChild);
   }
@@ -1644,8 +1648,8 @@ function render(){
     const na=asgDelDia(k).length;if(na)m+='<span class="as">↗'+na+'</span>';
     h+='<button class="day'+(out?' out':'')+(k===todayK?' today':'')+(k===selDay?' sel':'')+(enR.has(k)?' rg'+(enR.get(k).i?' rg-i':'')+(enR.get(k).f?' rg-f':''):'')+'" data-day="'+k+'">'+d.getDate()+'<div class="m">'+m+'</div></button>';
   }
-  cal.innerHTML=h+'</div><div class="leg"><span class="ok">✓ hechas</span><span class="no">✕ sin hacer</span><span class="pl">● por hacer</span><span class="as">↗ asignaste</span></div><p class="caltip">'+(matchMedia('(pointer:coarse)').matches?'Mantén presionado un día y arrastra':'Arrastra sobre los días')+' para crear algo de varios días</p>';
-  A.appendChild(cal);
+  cal.innerHTML=h+'</div><div class="leg"><span class="ok">✓ hechas</span><span class="no">✕ sin hacer</span><span class="pl">● por hacer</span><span class="as">↗ asignaste</span></div><button type="button" id="cal-var"></button>';
+  A.appendChild(cal);calModoPinta();
   // resumen del día elegido
   const inf=dayInfo(selDay,todayK),[sy,sm,sd]=selDay.split('-').map(Number),sel=new Date(sy,sm-1,sd);
   const past=selDay<todayK,isToday=selDay===todayK,nd=inf.done.length,nm=inf.missed.length,np=inf.planned.length;
@@ -2342,6 +2346,8 @@ document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-rule]');if(rb){dropRule(rb.dataset.rule);return}
   const mb=e.target.closest('[data-m]'),db=e.target.closest('[data-day]');
   if(mb){calM=new Date(calM.getFullYear(),calM.getMonth()+(+mb.dataset.m),1);render();return}
+  if(e.target.closest('#cal-var')){calModo=calModo?null:{a:null};calModoPinta();return}
+  if(db&&calModo){calModoToca(db.dataset.day);return}
   if(db){selDay=db.dataset.day;render();return}
   const card=e.target.closest('.card');if(!card||justDragged)return;
   const t=byId(card.dataset.id);if(!t)return;
@@ -2359,7 +2365,25 @@ document.addEventListener('click',e=>{
 
 /* ---------- arrastrar sobre los días del calendario (2-dic) ----------
    Dedo: mantener presionado un instante y arrastrar (deslizar sin esperar sigue moviendo la pantalla). Ratón: arrastrar.
-   Al soltar sobre otro día se abre la hoja con esos días puestos. Un toque corto sigue eligiendo el día. */
+   Al soltar sobre otro día se abre la hoja con esos días puestos. Un toque corto sigue eligiendo el día.
+   2-dic (2) · Fabián, en el iPhone: «presiono el 17 y no pasa nada, si lo arrastro se corre todo el calendario». El iPhone no
+   vibra desde la web y al arrastrar sin esperar ganaba el desplazamiento. Ahora: hacia los lados se marca de una (touch-action),
+   y sin arrastrar también se puede: botón «Elegir varios días» (o mantener presionado y soltar) → tocar el primero y el último. */
+var calModo=null;   // null | {a: primer día ya tocado o null}
+const diaLargo=k=>{const d=deK(k);return d.getDate()+' de '+MES[d.getMonth()]};
+function calModoPinta(){
+  const b=$('#cal-var');if(!b)return;
+  b.classList.toggle('on',!!calModo);$('#v-agenda .calg').classList.toggle('modo',!!calModo);
+  b.textContent=!calModo?'📅 Elegir varios días':(calModo.a?'Desde el '+diaLargo(calModo.a)+' · toca el último día':'Toca el primer día')+'  ✕';
+  $$('#v-agenda .day').forEach(d=>d.classList.toggle('pin',!!calModo&&d.dataset.day===calModo.a));
+}
+function calAbre(x,y){
+  const [a0,b]=[x,y].sort(),hoy=ymd(new Date()),a=a0<hoy&&b>=hoy?hoy:a0;
+  calModo=null;
+  if(b<hoy){render();toast('Esos días ya pasaron');return}
+  selDay=a;render();openSheet(null,null,[a,b]);
+}
+function calModoToca(k){if(Date.now()-(calModo.t||0)<400)return;if(calModo.a)calAbre(calModo.a,k);else{calModo.a=k;calModoPinta()}}
 var calSel=null;
 let calPend=null;
 const calDia=(x,y)=>{const e=document.elementFromPoint(x,y),b=e&&e.closest('#v-agenda .day[data-day]');return b?b.dataset.day:null};
@@ -2367,16 +2391,12 @@ function calPinta(){
   const [a,b]=[calSel.a,calSel.b].sort();
   $$('#v-agenda .day').forEach(d=>d.classList.toggle('pin',d.dataset.day>=a&&d.dataset.day<=b));
 }
-function calEmpieza(k){calSel={a:k,b:k};calPinta();if(navigator.vibrate)navigator.vibrate(18)}
+function calEmpieza(k){calModo=null;calSel={a:k,b:k};const g=$('#v-agenda .calg');if(g)g.classList.add('eligiendo');document.documentElement.classList.add('dragging');calPinta();if(navigator.vibrate)navigator.vibrate(18)}
 function calMueve(x,y){const k=calDia(x,y);if(k&&k!==calSel.b){calSel.b=k;calPinta();if(navigator.vibrate)navigator.vibrate(8)}}
 function calSuelta(cancela){
-  const [a0,b]=[calSel.a,calSel.b].sort(),hoy=ymd(new Date()),a=a0<hoy&&b>=hoy?hoy:a0;
-  const uno=calSel.a===calSel.b;calSel=null;
-  if(!cancela){
-    if(uno)selDay=a0;
-    else if(b<hoy)toast('Esos días ya pasaron');
-    else{selDay=a;render();openSheet(null,null,[a,b]);return}
-  }
+  const {a,b}=calSel;calSel=null;document.documentElement.classList.remove('dragging');
+  if(!cancela&&a!==b){calAbre(a,b);return}
+  if(!cancela)calModo={a,t:Date.now()};   // mantuvo presionado y soltó: queda marcado el primero, falta tocar el último
   render();
 }
 {const V=$('#v-agenda');
@@ -2384,12 +2404,17 @@ V.addEventListener('touchstart',e=>{
   if(calPend){clearTimeout(calPend.t);calPend=null}
   const b=e.target.closest('.day[data-day]');if(!b||e.touches.length>1||calSel)return;
   const p=e.touches[0],k=b.dataset.day;
-  calPend={x:p.clientX,y:p.clientY,t:setTimeout(()=>{calPend=null;calEmpieza(k)},220)};
+  calPend={k,x:p.clientX,y:p.clientY,t:setTimeout(()=>{calPend=null;calEmpieza(k)},220)};
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   const p=e.touches[0];
   if(calSel){if(e.cancelable)e.preventDefault();calMueve(p.clientX,p.clientY)}
-  else if(calPend&&Math.hypot(p.clientX-calPend.x,p.clientY-calPend.y)>9){clearTimeout(calPend.t);calPend=null}
+  else if(calPend){
+    const dx=Math.abs(p.clientX-calPend.x),dy=Math.abs(p.clientY-calPend.y);
+    if(Math.hypot(dx,dy)<=9)return;
+    const k=calPend.k;clearTimeout(calPend.t);calPend=null;
+    if(dx>dy){if(e.cancelable)e.preventDefault();calEmpieza(k);calMueve(p.clientX,p.clientY)}
+  }
 },{passive:false});
 const fin=c=>e=>{if(calPend){clearTimeout(calPend.t);calPend=null}if(calSel){if(e.cancelable)e.preventDefault();calSuelta(c)}};
 document.addEventListener('touchend',fin(false),{passive:false});
