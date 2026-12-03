@@ -526,6 +526,19 @@ body.asheet #asheet{transform:none}
 #lug-ir{display:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:14px;text-align:center;text-decoration:none}
 #lug-ir.show{display:block}
 #lug-ir.mapa{background:none;color:var(--blue);border:1.5px solid var(--line);padding:10px}
+/* 3-dic (2) · el lugar se toca: Google Maps o Waze */
+#lug-row{display:flex;gap:8px}#lug-row a{flex:1}
+#lug-wz{display:none;margin-top:8px;padding:10px;border-radius:12px;color:var(--blue);border:1.5px solid var(--line);font-weight:800;font-size:14px;text-align:center;text-decoration:none}
+#lug-wz.show{display:block}
+.card .lug.go{text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#lugpop{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(20,32,51,.35)}
+#lugpop.show{display:flex}
+#lugpop .in{width:100%;max-width:440px;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.15)}
+#lugpop .t{font-weight:800;font-size:15px;margin:2px 4px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lugpop a,#lugpop button{display:block;width:100%;margin-top:8px;padding:13px;border-radius:14px;font-weight:800;font-size:15px;text-align:center;text-decoration:none}
+#lugpop a{background:var(--blue-soft);color:var(--blue)}
+#lugpop button{background:var(--q4b);color:var(--ink)}
+#lugpop small{display:block;margin:10px 4px 0;color:var(--mut);font-size:12.5px}
 .card[data-q="1"] .from{background:rgba(255,255,255,.25);color:#fff}
 #asg-in{display:none;background:linear-gradient(135deg,var(--blue-soft),#fff);border:1px solid #dbe6fd;border-radius:18px;padding:12px;margin:2px 4px 14px}
 #asg-in.show{display:block}
@@ -1132,7 +1145,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   <div class="lbl">Lugar (opcional)</div>
   <input id="f-lug" maxlength="200" autocomplete="off" placeholder="Ciudad, edificio, dirección o enlace de Meet" aria-label="Lugar de la reunión">
   <div id="lug-b"></div>
-  <a id="lug-ir" target="_blank" rel="noopener"></a>
+  <div id="lug-row"><a id="lug-ir" target="_blank" rel="noopener"></a><a id="lug-wz" target="_blank" rel="noopener">🚗 Waze</a></div>
   <div id="rep-box"><div class="lbl">¿Se repite?</div>
   <select id="f-rep"><option value="">No se repite</option><option value="d">Todos los días</option><option value="wd">De lunes a viernes</option><option value="w">Cada semana, los días que elijas</option><option value="m">Cada mes, ese día</option><option value="y">Cada año, esa fecha</option></select>
   <div id="f-dows" role="group" aria-label="Días de la semana"><button type="button" data-dow="1">L</button><button type="button" data-dow="2">M</button><button type="button" data-dow="3">X</button><button type="button" data-dow="4">J</button><button type="button" data-dow="5">V</button><button type="button" data-dow="6">S</button><button type="button" data-dow="0">D</button></div>
@@ -1181,6 +1194,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 </div>
 <input type="file" id="xl-file" accept=".xlsx,.xls,.csv" hidden>
 <div id="toast"></div>
+<div id="lugpop" role="dialog" aria-label="Cómo llegar"><div class="in"><div class="t"></div><a id="lp-g" target="_blank" rel="noopener">🗺 Abrir en Google Maps</a><a id="lp-w" target="_blank" rel="noopener">🚗 Abrir en Waze</a><small id="lp-h"></small><button type="button" id="lp-x">Cancelar</button></div></div>
 <div id="perm" role="dialog" aria-modal="true" aria-labelledby="perm-t"><div class="box">
   <h3 id="perm-t">Prepara Mi día en este dispositivo</h3>
   <p class="intro">Para que te avise a tiempo, necesita tu permiso. Toca cada botón; el sistema te pregunta y puedes cambiarlo después en los ajustes.</p>
@@ -1447,11 +1461,43 @@ function sacaLugar(t){
 }
 // Sólo http(s): lo que llega por un enlace compartido no puede abrir otra cosa.
 const lugUrl=l=>{const m=/https?:\/\/[^\s<>"']+/i.exec(l||'')||/\b(?:meet\.google\.com|teams\.microsoft\.com|[\w.-]*zoom\.us)\/[^\s<>"']+/i.exec(l||'');return m?(/^http/i.test(m[0])?m[0]:'https://'+m[0]):''};
+const lugSinUrl=l=>(l||'').replace(/https?:\/\/\S+/ig,'').replace(/\s+/g,' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'');
 function lugTxt(l){
   const u=lugUrl(l);if(!u)return (LUG_V.test(l)?'💻 ':'📍 ')+l;
-  const h=(/^https?:\/\/([^\/?#]+)/i.exec(u)||[])[1]||'';
-  return /meet\.google/i.test(h)?'💻 Meet':/zoom\.us$/i.test(h)?'💻 Zoom':/teams\./i.test(h)?'💻 Teams':/(maps|goo\.gl|waze)/i.test(h)?'📍 Ver en el mapa':'🔗 '+h.replace(/^www\./,'');
+  const h=(/^https?:\/\/([^\/?#]+)/i.exec(u)||[])[1]||'',t=lugSinUrl(l);
+  // google.com/maps/… también es un mapa (no sólo maps.app.goo.gl); si al lado va el nombre, se muestra el nombre
+  return /meet\.google/i.test(h)?'💻 Meet':/zoom\.us$/i.test(h)?'💻 Zoom':/teams\./i.test(h)?'💻 Teams':(/(maps|goo\.gl|waze)/i.test(h)||/^https?:\/\/[^\/]*google\.[^\/]+\/maps/i.test(u))?'📍 '+(t||'Ver en el mapa'):'🔗 '+h.replace(/^www\./,'');
 }
+/* 3-dic (2) · Fabián: «que cuando le dé click me ponga la ubicación o la de Waze». Desde el lugar se arman los dos enlaces:
+   - texto («Edificio Tequendama, Cali») → los dos buscan ese texto;
+   - enlace largo de Google Maps con coordenadas (@3.45,-76.53 · !3d…!4d… · q=lat,lng) → Waze va a ese punto;
+   - enlace corto (maps.app.goo.gl) esconde la dirección y desde la página no se puede abrir: Waze sólo si al lado va el nombre.
+   Un enlace de Meet/Zoom/Teams no es un mapa: se entra directo. */
+const lugMapas=l=>{
+  const u=lugUrl(l),txt=lugSinUrl(l);
+  if(u&&!/^📍/.test(lugTxt(l)))return null;   // reunión virtual u otro enlace
+  if(!u&&(!txt||LUG_V.test(txt)))return null;   // «Meet», «virtual»: no hay a dónde ir
+  let g=u||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(txt),w='';
+  let du=u;try{du=decodeURIComponent(u)}catch(e){}   // un enlace mal formado no tumba la tarjeta
+  if(u&&/waze\.com/i.test(u)){w=u;const c=/[?&]ll=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(du);g=c?'https://www.google.com/maps/search/?api=1&query='+c[1]+','+c[2]:txt?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(txt):''}
+  else{
+    const c=u&&(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(u)||/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(u)||/[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(du));
+    if(c)w='https://waze.com/ul?ll='+c[1]+','+c[2]+'&navigate=yes';
+    else if(txt)w='https://waze.com/ul?q='+encodeURIComponent(txt)+'&navigate=yes';
+  }
+  return {g,w,txt};
+};
+function lugAbre(l){
+  const u=lugUrl(l),m=lugMapas(l);
+  if(!m){if(u)window.open(u,'_blank','noopener');return}
+  const P=$('#lugpop');P.querySelector('.t').textContent='📍 '+(m.txt||'Ver en el mapa');
+  const G=$('#lp-g'),W=$('#lp-w');
+  G.style.display=m.g?'':'none';if(m.g)G.href=m.g;
+  W.style.display=m.w?'':'none';if(m.w)W.href=m.w;
+  $('#lp-h').textContent=m.w?'':'Para abrirlo en Waze, escribe también el nombre o la dirección junto al enlace.';
+  P.classList.add('show');
+}
+$('#lugpop').addEventListener('click',e=>{if(e.target.id==='lugpop'||e.target.id==='lp-x'||e.target.closest('a'))$('#lugpop').classList.remove('show')});
 const ponLug=(t,l)=>{if(l)t.lu=l;else delete t.lu;return t};
 // En una tarea asignada el lugar viaja al comienzo de la nota (el servidor no cambia) y al aceptarla vuelve a su campo.
 // (el servidor deja la nota en una sola línea: por eso « — » y no un salto)
@@ -1516,7 +1562,7 @@ function cardEl(t,o){
     }else{const s=document.createElement('small');s.textContent='sin hora';h.appendChild(s)}
     c.insertBefore(h,c.firstChild);
   }
-  if(t.lu){const g=document.createElement('span');g.className='lug';g.textContent=lugTxt(t.lu);c.querySelector('.ct').appendChild(g)}
+  if(t.lu){const g=document.createElement('span');g.className='lug'+(lugMapas(t.lu)||lugUrl(t.lu)?' go':'');g.textContent=lugTxt(t.lu);c.querySelector('.ct').appendChild(g)}
   // en el celular la pastilla de fecha no se ve en el tablero: el rango va en su propia línea
   if(t.g&&o.hora){const g=document.createElement('span');g.className='from';g.textContent='📅 '+spanTxt(t).replace(/ · (Todo el día|[^·]*m\.) · /,' · ');c.querySelector('.ct').appendChild(g)}
   if(t.de){const g=document.createElement('span');g.className='from';g.textContent='de '+t.de+(t.con?' · con '+t.con.map(n=>n.split(' ')[0]).join(' y '):'');c.querySelector('.ct').appendChild(g)}
@@ -1951,7 +1997,9 @@ function paintLug(){
   const u=lugUrl(v),a=$('#lug-ir'),mapa=u&&/^📍/.test(lugTxt(v));
   a.classList.toggle('show',!!(v&&(u||!LUG_V.test(v))));a.classList.toggle('mapa',!u||mapa);
   a.href=u||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v);
-  a.textContent=u&&!mapa?(/^💻/.test(lugTxt(v))?'💻 Entrar a la reunión':'🔗 Abrir el enlace'):'🗺 Ver en el mapa';
+  a.textContent=u&&!mapa?(/^💻/.test(lugTxt(v))?'💻 Entrar a la reunión':'🔗 Abrir el enlace'):'🗺 Google Maps';
+  const m=v&&lugMapas(v),w=$('#lug-wz');w.classList.toggle('show',!!(m&&m.w));if(m&&m.w)w.href=m.w;
+  if(m&&m.g)a.href=m.g;else if(m&&!m.g)a.classList.remove('show');
 }
 fL.addEventListener('input',()=>{lugTouched=true;paintLug()});
 fL.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fL.blur()}});
@@ -2419,6 +2467,7 @@ document.addEventListener('click',e=>{
   const card=e.target.closest('.card');if(!card||justDragged)return;
   const t=byId(card.dataset.id);if(!t)return;
   if(t.atlas){openAtlas(t);return}
+  if(t.lu&&e.target.closest('.lug.go')){lugAbre(t.lu);return}
   if(e.target.closest('.chk')){
     t.done=!t.done;t.doneAt=t.done?Date.now():null;if(!t.done)t.order=-1;
     card.classList.toggle('done',t.done);reorder();save();
