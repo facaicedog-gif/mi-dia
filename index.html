@@ -517,6 +517,15 @@ body.asheet #asheet{transform:none}
 #hint.ok{color:#15803d;background:#e8f7ee;border-radius:12px;padding:8px 12px}
 #f-save:disabled{opacity:.6}
 .card .from{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;margin-top:6px;margin-right:4px;padding:2px 8px;border-radius:99px;background:rgba(124,58,237,.12);color:#6d28d9;vertical-align:top}
+/* 3-dic · el lugar */
+.card .lug{display:block;font-size:12px;font-weight:700;margin-top:5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#f-lug{width:100%;min-height:46px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--q4b);color:var(--ink);font:inherit;font-size:16px}
+#lug-b{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#lug-b button{padding:9px 13px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lug-b button.on{background:var(--blue);color:#fff}
+#lug-ir{display:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:14px;text-align:center;text-decoration:none}
+#lug-ir.show{display:block}
+#lug-ir.mapa{background:none;color:var(--blue);border:1.5px solid var(--line);padding:10px}
 .card[data-q="1"] .from{background:rgba(255,255,255,.25);color:#fff}
 #asg-in{display:none;background:linear-gradient(135deg,var(--blue-soft),#fff);border:1px solid #dbe6fd;border-radius:18px;padding:12px;margin:2px 4px 14px}
 #asg-in.show{display:block}
@@ -1120,6 +1129,10 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   </div>
   <div class="drow"><label class="w2"><span id="f-l1">Día</span><input type="date" id="f-date"></label><label class="w2" id="f-l2">Hasta el día<input type="date" id="f-date2"></label><label class="hh">Desde<input type="time" id="f-time"></label><label class="hh">Hasta<input type="time" id="f-end"></label></div>
   <div id="f-rg"><button type="button" class="chip" id="f-dia" aria-pressed="false">☀️ Todo el día</button><button type="button" class="chip" id="f-var" aria-pressed="false">📅 Varios días</button></div>
+  <div class="lbl">Lugar (opcional)</div>
+  <input id="f-lug" maxlength="200" autocomplete="off" placeholder="Ciudad, edificio, dirección o enlace de Meet" aria-label="Lugar de la reunión">
+  <div id="lug-b"></div>
+  <a id="lug-ir" target="_blank" rel="noopener"></a>
   <div id="rep-box"><div class="lbl">¿Se repite?</div>
   <select id="f-rep"><option value="">No se repite</option><option value="d">Todos los días</option><option value="wd">De lunes a viernes</option><option value="w">Cada semana, los días que elijas</option><option value="m">Cada mes, ese día</option><option value="y">Cada año, esa fecha</option></select>
   <div id="f-dows" role="group" aria-label="Días de la semana"><button type="button" data-dow="1">L</button><button type="button" data-dow="2">M</button><button type="button" data-dow="3">X</button><button type="button" data-dow="4">J</button><button type="button" data-dow="5">V</button><button type="button" data-dow="6">S</button><button type="button" data-dow="0">D</button></div>
@@ -1412,6 +1425,39 @@ function parseEs(text){
   return {title:s,due,end,urgent,important,rep,dows,top,hasta,sinHora:h==null&&rel==null,conDia:!!base||rel!=null};
 }
 
+/* ---------- 3-dic · EL LUGAR ----------
+   Fabián: «poner la ubicación o lugar de la reunión, ejemplo una ciudad, un edificio, que sea virtual por Meet». Va en la
+   tarea como `lu` (texto libre; también un enlace). Se puede dictar: «en Bogotá», «en el edificio…», «por Meet», «lugar: …».
+   Sólo se entiende lo claro: «viajo a Bogotá» o «vienen de Cali» se quedan en el título. */
+const LUG_V=/\b(?:google\s+meet|meet|zoom|teams|virtual|videollamada)\b/i;
+const LUG_C='Bogot[aá]|Medell[ií]n|Cali|Barranquilla|Cartagena|Bucaramanga|Pereira|Manizales|Armenia|C[uú]cuta|Ibagu[eé]|Neiva|Popay[aá]n|Pasto|Villavicencio|Santa\\s+Marta|Monter[ií]a|Valledupar|Sincelejo|Tunja|Palmira|Yumbo|Jamund[ií]|Buga|Tulu[aá]|Cartago|Buenaventura|Envigado|Itag[uü][ií]|Bello|Rionegro|Soacha|Ch[ií]a';
+const FIN='(?![a-záéíóúñü])',LUG_S='edificio|hotel|centro\\s+comercial|centro\\s+empresarial|centro\\s+de\\s+convenciones|torre|oficina|sede|restaurante|caf[eé]|cafeter[ií]a|cl[ií]nica|hospital|universidad|notar[ií]a|aeropuerto|club';
+const may=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function sacaLugar(t){
+  let s=String(t||''),l='',m;
+  const quita=()=>{s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)};
+  if(m=/(?:^|[\s,;.]+)(?:lugar|ubicaci[oó]n)\s*(?::|es|en)\s*(.+)$/i.exec(s)){l=m[1];quita()}
+  else if(m=/\bhttps?:\/\/\S+|\bmeet\.google\.com\/\S+/i.exec(s)){l=m[0];quita()}
+  else if(m=/[\s,]+(?:(?:de\s+forma\s+|es\s+)?virtual(?:mente)?\s+)?(?:por|v[ií]a|en|a\s+trav[eé]s\s+de)\s+(google\s+meet|meet|zoom|(?:microsoft\s+)?teams|videollamada)(?![a-záéíóúñü])/i.exec(s)){l=/meet/i.test(m[1])?'Meet':/teams/i.test(m[1])?'Teams':/zoom/i.test(m[1])?'Zoom':'Videollamada';quita()}
+  else if(m=new RegExp('[\\s,]+en\\s+(?:el\\s+|la\\s+)((?:'+LUG_S+')'+FIN+'(?:(?!\\s+(?:con|para)\\s)[^,;])*)','i').exec(s)){l=m[1];quita()}
+  else if(m=new RegExp('[\\s,]+en\\s+(?:la\\s+ciudad\\s+de\\s+)?('+LUG_C+')'+FIN+'(?!\\s+[yo]\\s)','i').exec(s)){l=m[1];quita()}
+  l=l.replace(/\s+/g,' ').replace(/^[\s,;.:-]+|[\s,;.:-]+$/g,'').slice(0,200);
+  s=s.replace(/\s+/g,' ').replace(/\s+,/g,',').replace(/^[\s,;.:-]+|[\s,;:-]+$/g,'');
+  return l&&s?{title:may(s),lugar:/^http|^meet\./i.test(l)?l:may(l)}:{title:String(t||''),lugar:''};
+}
+// Sólo http(s): lo que llega por un enlace compartido no puede abrir otra cosa.
+const lugUrl=l=>{const m=/https?:\/\/[^\s<>"']+/i.exec(l||'')||/\b(?:meet\.google\.com|teams\.microsoft\.com|[\w.-]*zoom\.us)\/[^\s<>"']+/i.exec(l||'');return m?(/^http/i.test(m[0])?m[0]:'https://'+m[0]):''};
+function lugTxt(l){
+  const u=lugUrl(l);if(!u)return (LUG_V.test(l)?'💻 ':'📍 ')+l;
+  const h=(/^https?:\/\/([^\/?#]+)/i.exec(u)||[])[1]||'';
+  return /meet\.google/i.test(h)?'💻 Meet':/zoom\.us$/i.test(h)?'💻 Zoom':/teams\./i.test(h)?'💻 Teams':/(maps|goo\.gl|waze)/i.test(h)?'📍 Ver en el mapa':'🔗 '+h.replace(/^www\./,'');
+}
+const ponLug=(t,l)=>{if(l)t.lu=l;else delete t.lu;return t};
+// En una tarea asignada el lugar viaja al comienzo de la nota (el servidor no cambia) y al aceptarla vuelve a su campo.
+// (el servidor deja la nota en una sola línea: por eso « — » y no un salto)
+const notaLug=(l,n)=>{n=n||'';l=(l||'').replace(/ — /g,' - ');return l&&l.length+n.length<290?'📍 '+l+(n?' — '+n:''):n.slice(0,300)};
+const lugNota=n=>{const m=/^📍 (.{1,200}?)(?: — (.*))?$/.exec(n||'');return m?{lu:m[1],nota:m[2]||''}:{lu:'',nota:n||''}};
+
 /* ---------- pintar ---------- */
 // La otra pendiente que empieza a la misma hora (de hoy en adelante). Si hay más de una (datos de antes), no se une ninguna.
 function parDe(t){
@@ -1470,6 +1516,7 @@ function cardEl(t,o){
     }else{const s=document.createElement('small');s.textContent='sin hora';h.appendChild(s)}
     c.insertBefore(h,c.firstChild);
   }
+  if(t.lu){const g=document.createElement('span');g.className='lug';g.textContent=lugTxt(t.lu);c.querySelector('.ct').appendChild(g)}
   // en el celular la pastilla de fecha no se ve en el tablero: el rango va en su propia línea
   if(t.g&&o.hora){const g=document.createElement('span');g.className='from';g.textContent='📅 '+spanTxt(t).replace(/ · (Todo el día|[^·]*m\.) · /,' · ');c.querySelector('.ct').appendChild(g)}
   if(t.de){const g=document.createElement('span');g.className='from';g.textContent='de '+t.de+(t.con?' · con '+t.con.map(n=>n.split(' ')[0]).join(' y '):'');c.querySelector('.ct').appendChild(g)}
@@ -1812,6 +1859,7 @@ function guardarRango(title){
     if(t.due!==iso){t.notified=x.s<=now;t.band=bandOf(iso)}
     Object.assign(t,{title,q:pickQ,due:iso,end:x.e.toISOString()});
     if(atlasLink)t.atl=atlSel;
+    ponLug(t,fL.value.trim());
     if(diaOn)t.dia=1;else delete t.dia;
     if(g){t.g=g;t.gd=L[0];t.gh=ult}else{delete t.g;delete t.gd;delete t.gh}
     if(diaOn&&i)t.mudo=1;else delete t.mudo;
@@ -1894,10 +1942,25 @@ function ponBase(){
   const e=u&&p.end?new Date(d.getTime()+(p.end-u)):null;
   setRango(false,'');setDue(d,e);setRango(dia&&!u,b>a?b:'');
 }
-['change','click'].forEach(v=>$('#sheet').addEventListener(v,e=>{if(v==='change'?e.target!==fT:e.target.closest('.chip'))baseCal=null},true));
+const fL=$('#f-lug');let lugTouched=false;
+function paintLug(){
+  const v=fL.value.trim(),B=$('#lug-b'),vis=['Meet','Zoom','Teams'];B.textContent='';
+  // y los tres últimos lugares que usaste
+  S.tasks.filter(t=>t.lu&&!lugUrl(t.lu)).sort((a,b)=>(b.created||0)-(a.created||0)).forEach(t=>{if(vis.length<6&&!vis.some(x=>plain(x)===plain(t.lu)))vis.push(t.lu)});
+  vis.forEach(x=>{const b=document.createElement('button');b.type='button';b.dataset.lug=x;b.textContent=lugTxt(x);b.classList.toggle('on',plain(x)===plain(v));b.setAttribute('aria-pressed',plain(x)===plain(v));B.appendChild(b)});
+  const u=lugUrl(v),a=$('#lug-ir'),mapa=u&&/^📍/.test(lugTxt(v));
+  a.classList.toggle('show',!!(v&&(u||!LUG_V.test(v))));a.classList.toggle('mapa',!u||mapa);
+  a.href=u||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v);
+  a.textContent=u&&!mapa?(/^💻/.test(lugTxt(v))?'💻 Entrar a la reunión':'🔗 Abrir el enlace'):'🗺 Ver en el mapa';
+}
+fL.addEventListener('input',()=>{lugTouched=true;paintLug()});
+fL.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fL.blur()}});
+$('#lug-b').onclick=e=>{const b=e.target.closest('[data-lug]');if(!b)return;lugTouched=true;fL.value=plain(fL.value.trim())===plain(b.dataset.lug)?'':b.dataset.lug;paintLug()};
+['change','click'].forEach(v=>$('#sheet').addEventListener(v,e=>{if(v==='change'?e.target!==fT&&e.target!==fL:e.target.closest('.chip'))baseCal=null},true));
 function openSheet(t,pre,dias){baseCal=null;
   editing=t||null;parsed=null;fixed=!!pre;endTouched=!!((t&&t.end)||(pre&&pre.e));clearHint();dateTouched=!!(t||pre);quadTouched=!!(t||pre);repTouched=false;
   fT.value=t?t.title:pre?pre.t:'';
+  fL.value=t?t.lu||'':pre?pre.l||'':'';lugTouched=!!(t||pre);paintLug();
   setDue(t&&t.due?new Date(t.due):pre&&pre.d?new Date(pre.d):null,t&&t.end?new Date(t.end):pre&&pre.e?new Date(pre.e):null);setQ(t?t.q:pre?pre.q:2);fR.value='';
   // desde el calendario, un pendiente nuevo nace en el día que se está mirando
   if(!t&&!pre&&!dias&&$('#v-agenda').classList.contains('act')&&selDay&&selDay>ymd(new Date())){
@@ -1943,6 +2006,7 @@ function onText(){
   }
   if(!repTouched){fR.value=parsed.rep||'';if(parsed.dows&&parsed.dows.length)dowSel=parsed.dows.slice()}
   if(!topTouched)setTop(!!parsed.top);
+  if(!lugTouched){const l=sacaLugar(parsed.title).lugar;if(l!==fL.value){fL.value=l;paintLug()}}
   wkShow();
   const due=getDue(),bits=[];
   if(due)bits.push('Te aviso '+fmtDue(due).toLowerCase());
@@ -2027,7 +2091,7 @@ $('#sheet').addEventListener('submit',e=>{
   e.preventDefault();
   let title=fT.value.trim();
   // se vuelve a leer la frase al guardar: el dictado del teclado no siempre avisa mientras escribe
-  if(!editing&&!fixed){onText();if(parsed&&parsed.title)title=parsed.title}
+  if(!editing&&!fixed){onText();if(parsed&&parsed.title){title=parsed.title;const x=sacaLugar(title);if(x.lugar&&x.lugar===fL.value.trim())title=x.title}}   // si cambiaste el lugar a mano, el título queda como lo escribiste
   if(!title){toast('Escribe o dicta el pendiente');fT.focus();return}
   // con repetición o asignada a alguien, «todo el día» es sólo el horario (8 a. m. a 6 p. m.)
   if(fD.value&&(varOn||(editing&&(editing.g||editing.dia))||(diaOn&&!fR.value&&!asgWanted()))){if(!fH.value)setRango(true,fD2.value);guardarRango(title);return}
@@ -2039,6 +2103,7 @@ $('#sheet').addEventListener('submit',e=>{
   if(rep){
     if(!due){due=day0(now);due.setHours(9);end=new Date(due.getTime()+DEF*6e4)}
     const r={id:uid(),kind:'rule',title,q:pickQ,freq:rep,time:hm(due),dur:Math.round((end-due)/6e4),start:ymd(due<day0(now)?now:due),until:null,gen:''};
+    ponLug(r,fL.value.trim());
     if(rep==='w'){
       r.dows=dowSel.length?dowSel.slice().sort((a,b)=>a-b):[due.getDay()];
       // arranca en la primera de esas fechas que aún no pasó (hoy mismo si toca hoy y la hora no ha llegado)
@@ -2076,12 +2141,13 @@ $('#sheet').addEventListener('submit',e=>{
     if(editing.due!==iso)editing.notified=!!(due&&due<=now);
     if(editing.q!==pickQ)editing.order=-1;
     if(editing.due!==iso)editing.band=iso?bandOf(iso):undefined;
-    Object.assign(editing,{title,due:iso,end:eiso,q:pickQ});
+    Object.assign(editing,{title,due:iso,end:eiso,q:pickQ});ponLug(editing,fL.value.trim());
     if(atlasLink)editing.atl=atlSel;
     ponTop(editing,topSel);
   }else{
     newId=uid();
     S.tasks.push({id:newId,title,q:pickQ,due:iso,end:eiso,done:false,notified:!!(due&&due<=now),order:-1,created:Date.now(),band:due?bandOf(iso):undefined,atl:atlasLink?atlSel:undefined});
+    ponLug(S.tasks[S.tasks.length-1],fL.value.trim());
     if(topSel)ponTop(S.tasks[S.tasks.length-1],true);
   }
   reorder();save();closeSheet();render();newId=null;
@@ -2108,8 +2174,8 @@ $('#f-del').onclick=async()=>{
 // Enviar un pendiente por WhatsApp: el mensaje lleva un enlace que lo agrega al Mi día de quien lo recibe.
 $('#f-share').onclick=()=>{if(editing)shareWa(editing)};
 function shareWa(t){
-  const pack=btoa(unescape(encodeURIComponent(JSON.stringify({t:t.title,d:t.due,e:t.end||null,q:t.q})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const txt='📌 '+t.title+(t.due?'\n🗓 '+spanTxt(t):'')+'\n\nAgrégalo a tu Mi día:\n'+location.origin+location.pathname+'#add='+pack;
+  const pack=btoa(unescape(encodeURIComponent(JSON.stringify({t:t.title,d:t.due,e:t.end||null,q:t.q,l:t.lu||undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const txt='📌 '+t.title+(t.due?'\n🗓 '+spanTxt(t):'')+(t.lu?'\n'+(lugUrl(t.lu)?'🔗 ':LUG_V.test(t.lu)?'💻 ':'📍 ')+t.lu:'')+'\n\nAgrégalo a tu Mi día:\n'+location.origin+location.pathname+'#add='+pack;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 function reorder(){for(let q=1;q<=4;q++)S.tasks.filter(t=>t.q===q&&!t.done).sort((a,b)=>a.order-b.order).forEach((t,i)=>t.order=i)}
@@ -2167,6 +2233,7 @@ function materialize(){
       const id=r.id+'_'+ymd(d);if(getItem(id))continue;
       const due=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,mi);
       S.tasks.push({id,title:r.title,q:r.q,due:due.toISOString(),done:false,notified:due<=new Date(),order:999,created:Date.now(),rule:r.id,end:new Date(due.getTime()+(r.dur||DEF)*6e4).toISOString()});
+      ponLug(S.tasks[S.tasks.length-1],r.lu);
     }
     r.gen=hk;touched=true;
   }
@@ -2584,14 +2651,15 @@ async function pushSub(){
 }
 // 2-dic · El celular no deja cambiar el color del aviso: la más importante se distingue por el texto.
 const avTit=t=>t.top?'⭐🚨 MUY IMPORTANTE: '+t.title:t.title;
-// El servidor sólo recibe los recordatorios futuros: título, cuadrante y hora.
+// El servidor sólo recibe los recordatorios futuros: título, cuadrante, hora y lugar.
+const avCuerpo=t=>QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,'')+(t.lu?' · '+lugTxt(t.lu).slice(0,90):'');
 async function syncNow(){
   try{
     if(!canNotify||Notification.permission!=='granted')return false;
     const sub=await pushSub();if(!sub)return false;
     const now=Date.now();
     const reminders=(sess?S.tasks:[]).filter(t=>!t.done&&t.due&&!t.mudo&&new Date(t.due).getTime()>now)
-      .map(t=>({id:t.id,title:avTit(t),body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),due:t.due}))
+      .map(t=>({id:t.id,title:avTit(t),body:avCuerpo(t),due:t.due}))
       // los de Atlas llevan a quién llamar; el servidor borra cada uno apenas lo envía
       .concat((sess?ATLAS:[]).filter(t=>t.due&&new Date(t.due).getTime()>now).map(atlasAviso))
       .sort((a,b)=>new Date(a.due)-new Date(b.due)).slice(0,200);
@@ -2642,7 +2710,7 @@ async function notify(t){
   if(navigator.vibrate)navigator.vibrate([200,90,200,90,450]);   // 13-nov · patrón propio (sólo Android; el iPhone no deja vibrar desde la web)
   if(pushOn)return; // el servidor ya envía este aviso
   if(!canNotify||Notification.permission!=='granted')return;
-  const opt={body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),tag:t.id,silent:false,icon:'icon-192.png',badge:'icon-192.png',data:{id:t.id}};
+  const opt={body:avCuerpo(t),tag:t.id,silent:false,icon:'icon-192.png',badge:'icon-192.png',data:{id:t.id}};
   try{
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(reg)await reg.showNotification(avTit(t),opt);else new Notification(avTit(t),opt);
@@ -3904,8 +3972,8 @@ async function asgAccept(id,btn){
     const j=await asgCall('responder',{id,acepta:true,due,fin:end});
     if(!j.ok){toast(j.error||'No se pudo aceptar');asgLoad(true);return}
     asgKeep(j.asignacion);
-    const q=asgQ4(a),nid=uid();
-    S.tasks.push({id:nid,title:a.titulo,q,due,end,done:false,notified:!!(due&&new Date(due)<=new Date()),order:-1,created:Date.now(),asg:a.id,de:a.de_nombre,nota:a.nota||'',con:Array.isArray(a.con)&&a.con.length?a.con:undefined});
+    const q=asgQ4(a),nid=uid(),ln=lugNota(a.nota);
+    S.tasks.push({id:nid,title:a.titulo,q,due,end,done:false,notified:!!(due&&new Date(due)<=new Date()),order:-1,created:Date.now(),asg:a.id,de:a.de_nombre,nota:ln.nota,lu:ln.lu||undefined,con:Array.isArray(a.con)&&a.con.length?a.con:undefined});
     newId=nid;reorder();save();render();newId=null;
     toast(due&&ymd(new Date(due))>ymd(new Date())?'Aceptada · queda en el calendario '+fmtDue(new Date(due)).toLowerCase():'Aceptada · está en «'+QN[q]+'»');
   }catch(e){toast('Sin conexión. Inténtalo de nuevo.')}
@@ -4241,9 +4309,9 @@ async function asgAct(act,id,btn,grupo){
     const txt='Hola '+a.para_nombre+', te asigné en Mi día: «'+a.titulo+'»'+(a.due?' · '+asgSpan(a):'')+'. Ábrela en la app para verla.';
     window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');return;
   }
-  if(act==='re'){openSheet(null,{t:a.titulo,d:a.due,e:a.fin,q:asgQ4(a),assign:true});return}
+  if(act==='re'){openSheet(null,{t:a.titulo,d:a.due,e:a.fin,q:asgQ4(a),l:lugNota(a.nota).lu,assign:true});return}
   if(act==='mine'){
-    const nid=uid();S.tasks.push({id:nid,title:a.titulo,q:asgQ4(a),due:a.due,end:a.fin,done:false,notified:!!(a.due&&new Date(a.due)<=new Date()),order:-1,created:Date.now()});
+    const nid=uid();S.tasks.push({id:nid,title:a.titulo,q:asgQ4(a),due:a.due,end:a.fin,done:false,notified:!!(a.due&&new Date(a.due)<=new Date()),order:-1,created:Date.now(),lu:lugNota(a.nota).lu||undefined});
     reorder();save();render();toast('Te la quedaste · está en tu tablero');return;
   }
   if(act==='can'){
@@ -4570,11 +4638,11 @@ async function sendAssign(title,due,end){
   if(!correos.length){toast('Elige a quién se la asignas');return}
   const btn=$('#f-save');btn.disabled=true;
   try{
-    const j=await asgCall('enviar',{correos,titulo:title,nota:$('#as-nota').value.trim(),due:due?due.toISOString():null,fin:due?end.toISOString():null,urgente:pickQ===1||pickQ===3,importante:pickQ===1||pickQ===2});
+    const j=await asgCall('enviar',{correos,titulo:title,nota:notaLug(fL.value.trim(),$('#as-nota').value.trim()),due:due?due.toISOString():null,fin:due?end.toISOString():null,urgente:pickQ===1||pickQ===3,importante:pickQ===1||pickQ===2});
     if(j.sinCuenta){
       const faltan=j.faltan||correos,el=$('#hint');el.className='wa';
       el.textContent=faltan.join(', ')+(faltan.length===1?' no tiene':' no tienen')+' cuenta en Mi día'+(correos.length>faltan.length?' (no se envió a nadie). Quítalo de la lista o toca aquí para mandárselo por WhatsApp.':'. Toca aquí para enviárselo por WhatsApp.');
-      hintAct=()=>shareWa({title,due:due?due.toISOString():null,end:due?end.toISOString():null,q:pickQ});return;
+      hintAct=()=>shareWa({title,due:due?due.toISOString():null,end:due?end.toISOString():null,q:pickQ,lu:fL.value.trim()});return;
     }
     if(!j.ok){toast(j.error||'No se pudo enviar');return}
     const lista=j.asignaciones||[j.asignacion];
@@ -4584,6 +4652,7 @@ async function sendAssign(title,due,end){
     if(asMe){
       const iso=due?due.toISOString():null,eiso=due?end.toISOString():null;
       S.tasks.push({id:uid(),title,q:pickQ,due:iso,end:eiso,done:false,notified:!!(due&&due<=new Date()),order:-1,created:Date.now(),band:due?bandOf(iso):undefined,atl:atlasLink?atlSel:undefined,con:nom});
+      ponLug(S.tasks[S.tasks.length-1],fL.value.trim());
       reorder();
     }
     save();closeSheet();render();
@@ -4623,7 +4692,7 @@ $('#p-go').onclick=async()=>{
   await pedirNombre('Antes de enviarla: así te verá quien la reciba, en vez de tu correo.');
   const btn=$('#p-go');btn.disabled=true;
   try{
-    const j=await asgCall('enviar',{correo:d.correo,titulo:t.title,nota:$('#p-nota').value.trim(),due:t.due||null,fin:t.due?(t.end||null):null,urgente:t.q===1||t.q===3,importante:t.q===1||t.q===2});
+    const j=await asgCall('enviar',{correo:d.correo,titulo:t.title,nota:notaLug(t.lu,$('#p-nota').value.trim()),due:t.due||null,fin:t.due?(t.end||null):null,urgente:t.q===1||t.q===3,importante:t.q===1||t.q===2});
     if(j.sinCuenta){toast(d.nombre+' ya no tiene cuenta en Mi día');return}
     if(!j.ok){toast(j.error||'No se pudo enviar');return}
     asgKeep(j.asignacion);addDest(d.correo,j.asignacion.para_nombre);
@@ -4894,7 +4963,7 @@ let pendingAdd=null;
   const m=/^#add=([\w-]+)$/.exec(location.hash);if(!m)return;
   try{
     const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
-    if(j&&typeof j.t==='string'&&j.t.trim())pendingAdd={t:j.t.slice(0,200),d:j.d&&!isNaN(Date.parse(j.d))?j.d:null,e:j.e&&!isNaN(Date.parse(j.e))?j.e:null,q:[1,2,3,4].includes(j.q)?j.q:2};
+    if(j&&typeof j.t==='string'&&j.t.trim())pendingAdd={t:j.t.slice(0,200),d:j.d&&!isNaN(Date.parse(j.d))?j.d:null,e:j.e&&!isNaN(Date.parse(j.e))?j.e:null,q:[1,2,3,4].includes(j.q)?j.q:2,l:typeof j.l==='string'?j.l.trim().slice(0,200):''};
   }catch(e){}
   history.replaceState(null,'',location.pathname);
 })();
