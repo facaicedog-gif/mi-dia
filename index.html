@@ -520,7 +520,7 @@ body.asheet #asheet{transform:none}
 /* 3-dic · el lugar */
 .card .lug{display:block;font-size:12px;font-weight:700;margin-top:5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #f-lug{width:100%;min-height:46px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--q4b);color:var(--ink);font:inherit;font-size:16px}
-#lug-b{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#lug-b{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}#lug-b:empty{display:none}
 #lug-b button{padding:9px 13px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lug-b button.on{background:var(--blue);color:#fff}
 #lug-ir{display:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:14px;text-align:center;text-decoration:none}
@@ -1990,9 +1990,9 @@ function ponBase(){
 }
 const fL=$('#f-lug');let lugTouched=false;
 function paintLug(){
-  const v=fL.value.trim(),B=$('#lug-b'),vis=['Meet','Zoom','Teams'];B.textContent='';
-  // y los tres últimos lugares que usaste
-  S.tasks.filter(t=>t.lu&&!lugUrl(t.lu)).sort((a,b)=>(b.created||0)-(a.created||0)).forEach(t=>{if(vis.length<6&&!vis.some(x=>plain(x)===plain(t.lu)))vis.push(t.lu)});
+  const v=fL.value.trim(),B=$('#lug-b'),vis=[];B.textContent='';   // 3-dic (3) · sin botones: el lugar se escribe (o se dicta «por Meet»)
+  // 3-dic (3) · Fabián: «van quedando todas las direcciones pintadas… que en otra tarea no se vean los lugares».
+  // Ya no se ofrecen los últimos lugares usados: cada tarea lleva el suyo y sólo quedan Meet/Zoom/Teams.
   vis.forEach(x=>{const b=document.createElement('button');b.type='button';b.dataset.lug=x;b.textContent=lugTxt(x);b.classList.toggle('on',plain(x)===plain(v));b.setAttribute('aria-pressed',plain(x)===plain(v));B.appendChild(b)});
   const u=lugUrl(v),a=$('#lug-ir'),mapa=u&&/^📍/.test(lugTxt(v));
   a.classList.toggle('show',!!(v&&(u||!LUG_V.test(v))));a.classList.toggle('mapa',!u||mapa);
