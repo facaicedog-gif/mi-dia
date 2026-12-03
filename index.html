@@ -333,6 +333,21 @@ body.con-saltos #v-board.act #saltos{display:flex}
 .day .m{display:flex;gap:3px;font-size:9.5px;font-weight:800;line-height:1;height:10px}
 .ok{color:#12a150}.no{color:var(--q1)}.pl{color:var(--blue)}.as{color:#7c3aed}
 .day.sel .m span{color:#fff}
+/* 2-dic · actividades de varios días: se arrastra sobre el calendario y quedan como una banda */
+.calg{user-select:none;-webkit-user-select:none}
+.day{-webkit-touch-callout:none;position:relative}
+.day.rg::after{content:'';position:absolute;left:-2px;right:-2px;bottom:3px;height:4px;background:var(--blue)}
+.day.rg-i::after{left:6px;border-radius:3px 0 0 3px}.day.rg-f::after{right:6px;border-radius:0 3px 3px 0}.day.rg-i.rg-f::after{border-radius:3px}
+.day.sel.rg::after{background:#fff}
+.calg .day.pin{background:var(--blue);color:#fff;opacity:1}.day.pin .m span{color:#fff}
+.caltip{margin:8px 0 0;text-align:center;font-size:12px;font-weight:600;color:var(--mut)}
+#f-rg{display:flex;gap:6px;margin-top:8px}
+#f-rg .chip{flex:1}#f-rg .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#f-l2{display:none}
+#sheet.varios #f-l2{display:flex}#sheet.varios .drow label.w2{flex:1 0 40%}
+#sheet.tododia .hh{display:none}
+#sheet.varios #rep-box,#sheet.varios #as-box,#sheet.varios #f-share{display:none!important}
+.card .hr .td{font-size:12.5px;line-height:1.1;text-align:center}
 .leg{display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:11.5px;font-weight:700}
 .dsum{border-radius:16px;background:var(--blue-soft);padding:12px 14px;margin:0 4px 16px}
 .dsum b{display:block;font-size:16px;font-weight:800}
@@ -1099,7 +1114,8 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <button type="button" class="chip" data-when="7">En una semana</button>
     <button type="button" class="chip" data-when="no">Sin fecha</button>
   </div>
-  <div class="drow"><label class="w2">Día<input type="date" id="f-date"></label><label>Desde<input type="time" id="f-time"></label><label>Hasta<input type="time" id="f-end"></label></div>
+  <div class="drow"><label class="w2"><span id="f-l1">Día</span><input type="date" id="f-date"></label><label class="w2" id="f-l2">Hasta el día<input type="date" id="f-date2"></label><label class="hh">Desde<input type="time" id="f-time"></label><label class="hh">Hasta<input type="time" id="f-end"></label></div>
+  <div id="f-rg"><button type="button" class="chip" id="f-dia" aria-pressed="false">☀️ Todo el día</button><button type="button" class="chip" id="f-var" aria-pressed="false">📅 Varios días</button></div>
   <div id="rep-box"><div class="lbl">¿Se repite?</div>
   <select id="f-rep"><option value="">No se repite</option><option value="d">Todos los días</option><option value="wd">De lunes a viernes</option><option value="w">Cada semana, los días que elijas</option><option value="m">Cada mes, ese día</option><option value="y">Cada año, esa fecha</option></select>
   <div id="f-dows" role="group" aria-label="Días de la semana"><button type="button" data-dow="1">L</button><button type="button" data-dow="2">M</button><button type="button" data-dow="3">X</button><button type="button" data-dow="4">J</button><button type="button" data-dow="5">V</button><button type="button" data-dow="6">S</button><button type="button" data-dow="0">D</button></div>
@@ -1233,14 +1249,29 @@ function fmtDay(d){
 // «Hoy · 3 – 4:30 p. m.» cuando la actividad tiene hora de fin
 const t12=d=>{const hh=d.getHours(),mm=d.getMinutes();return [((hh+11)%12+1)+(mm?':'+p2(mm):''),hh<12?'a. m.':'p. m.']};
 function spanTxt(t){
-  const a=new Date(t.due);if(!t.end)return fmtDue(a);
+  const a=new Date(t.due);
+  if(t.g){const n=gDias(t.gd,t.gh),i=n.indexOf(ymd(a))+1;return rangoTxt(t.gd,t.gh)+' · '+(t.dia?'Todo el día':horasTxt(t))+' · día '+i+' de '+n.length}
+  if(t.dia)return fmtDay(a)+' · Todo el día';if(!t.end)return fmtDue(a);
   const x=t12(a),y=t12(new Date(t.end));
   return fmtDay(a)+' · '+x[0]+(x[1]===y[1]?'':' '+x[1])+' – '+y[0]+' '+y[1];
 }
+// 2-dic · VARIOS DÍAS. Fabián: «que el calendario nos permita escoger varios días… arrastrar los días y bloquear o poner una
+// actividad». Cada día es una tarea normal (así Atlas, los avisos y el calendario la entienden sin cambios) y las une `g`;
+// `gd`/`gh` = primer y último día. `dia` = todo el día: va de 8 a. m. a 6 p. m., no ocupa cupo de «misma hora» (deja poner
+// llamadas encima y avisa del cruce), no se atrasa a media mañana y se cierra sola al terminar el día. `mudo` = sin aviso
+// (del segundo día en adelante de una de todo el día: un solo aviso por viaje).
+const DIA_DE='08:00',DIA_A='18:00',RANGO_MAX=31;
+const deK=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+function gDias(a,b){const L=[];if(!a)return L;for(let d=deK(a);ymd(d)<=(b||a)&&L.length<400;d.setDate(d.getDate()+1))L.push(ymd(d));return L}
+function rangoTxt(a,b){const x=deK(a),y=deK(b),m=d=>MES[d.getMonth()].slice(0,3);
+  return (x.getMonth()===y.getMonth()?x.getDate():x.getDate()+' '+m(x))+' al '+y.getDate()+' '+m(y)}
+function horasTxt(t){const x=t12(new Date(t.due)),y=t12(new Date(tEnd(t)));return x[0]+(x[1]===y[1]?'':' '+x[1])+' – '+y[0]+' '+y[1]}
+// de una actividad de varios días, en las listas sólo va la primera que falte
+function unaPorGrupo(L){const p={};L.forEach(t=>{if(t.g&&(!p[t.g]||t.due<p[t.g].due))p[t.g]=t});return L.filter(t=>!t.g||p[t.g]===t)}
 const fmtDue=d=>fmtDay(d)+' · '+fmtTime(d);
 function dueClass(t){
   if(!t.due||t.done)return '';
-  const ms=new Date(t.due)-Date.now();
+  const ms=(t.dia&&dayDiff(new Date(t.due))===0?tEnd(t):new Date(t.due))-Date.now();
   return ms<0?'late':ms<864e5?'soon':'';
 }
 
@@ -1277,7 +1308,24 @@ function parseEs(text){
     rep='w';s=s.slice(0,m.index)+' el '+ds[0].replace(/^(s[aá]bado|domingo)s$/i,'$1')+' '+s.slice(m.index+m[0].length);
   }
   // de 3 a 4 pm · desde las 9 hasta las 10:30 · durante una hora
-  let eh=null,em=0,durM=null;
+  let eh=null,em=0,durM=null,hasta=null;
+  // 2-dic · varios días seguidos. Va antes que la hora: «del 17 al 19» no es de 5 a 7 p. m.
+  if(!rep){
+    const MM='(?:\\s+de\\s+('+MES.join('|')+'))?',NOH='(?!\\s*(?:%|:|\\.\\d|\\d|de\\s+la\\b|[ap]\\.?\\s?m\\b))',keep=s;let a=0,b=0,ma=null,mb=null;
+    if(m=cut(new RegExp('\\b(?:desde\\s+el|del|entre\\s+el)\\s+(?:d[ií]a\\s+)?(\\d{1,2})'+MM+'\\s+(?:al|hasta\\s+el|y\\s+el)\\s+(?:d[ií]a\\s+)?(\\d{1,2})'+MM+NOH,'i'))){a=+m[1];ma=m[2];b=+m[3];mb=m[4]}
+    else if(m=cut(new RegExp('\\b(?:el|los)\\s+(?:d[ií]as?\\s+)?(\\d{1,2}(?:\\s*,\\s*(?:el\\s+)?\\d{1,2})*)\\s+y\\s+(?:el\\s+)?(\\d{1,2})'+MM+NOH,'i'))){
+      const L=(m[1].match(/\d+/g)||[]).map(Number).concat(+m[2]);
+      if(L.every((x,i)=>!i||x===L[i-1]+1)){a=L[0];b=L[L.length-1];mb=m[3]}
+    }
+    if(a>=1&&b>=1&&a<=31&&b<=31){
+      const mes=x=>MES.indexOf(String(x).toLowerCase()),m2=mb?mes(mb):-1,m1=ma?mes(ma):m2>=0?(b<a?m2-1:m2):now.getMonth();
+      const x=new Date(now.getFullYear(),m1,a);
+      if(x<t0){if(ma||mb)x.setFullYear(x.getFullYear()+1);else x.setMonth(x.getMonth()+1)}
+      const y=new Date(x.getFullYear(),x.getMonth(),b);if(y<x)y.setMonth(y.getMonth()+1);
+      if(x.getDate()===a&&y.getDate()===b&&y>x&&(y-x)/864e5<RANGO_MAX){base=x;hasta=ymd(y)}
+    }
+    if(!hasta)s=keep;
+  }
   if(m=cut(new RegExp('\\b(?:de|desde)\\s+(?:las?\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:'+PER+')?\\s*(?:a|hasta)\\s+(?:las?\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:'+PER+')?','i'))){
     setH(+m[4],+m[5]||0,m[6]||m[3]);eh=h;em=mi;
     setH(+m[1],+m[2]||0,m[3]||m[6]);
@@ -1357,14 +1405,14 @@ function parseEs(text){
     if(eh!=null){end=new Date(due);end.setHours(eh,em,0,0);if(end<=due)end=null}
     else if(durM)end=new Date(due.getTime()+durM*6e4);
   }
-  return {title:s,due,end,urgent,important,rep,dows,top};
+  return {title:s,due,end,urgent,important,rep,dows,top,hasta,sinHora:h==null&&rel==null,conDia:!!base||rel!=null};
 }
 
 /* ---------- pintar ---------- */
 // La otra pendiente que empieza a la misma hora (de hoy en adelante). Si hay más de una (datos de antes), no se une ninguna.
 function parDe(t){
-  if(t.done||!t.due||dayDiff(new Date(t.due))<0)return null;
-  const m=x=>Math.floor(tStart(x)/6e4),k=m(t),L=S.tasks.concat(ATLAS).filter(x=>x.id!==t.id&&!x.done&&x.due&&m(x)===k);
+  if(t.done||!t.due||t.dia||dayDiff(new Date(t.due))<0)return null;
+  const m=x=>Math.floor(tStart(x)/6e4),k=m(t),L=S.tasks.concat(ATLAS).filter(x=>x.id!==t.id&&!x.done&&x.due&&!x.dia&&m(x)===k);
   return L.length===1?L[0]:null;
 }
 // pone cada pareja seguida, en el lugar de la que va primero
@@ -1409,7 +1457,8 @@ function cardEl(t,o){
     const h=document.createElement('div');h.className='hr';
     if(t.due){
       const dd=new Date(t.due),x=t12(dd),b=document.createElement('b'),ap=document.createElement('i'),s=document.createElement('small');
-      b.textContent=x[0].indexOf(':')<0?x[0]+':00':x[0];ap.textContent=x[1]==='a. m.'?'am':'pm';b.appendChild(ap);
+      if(t.dia){b.className='td';b.textContent='Todo el día'}
+      else{b.textContent=x[0].indexOf(':')<0?x[0]+':00':x[0];ap.textContent=x[1]==='a. m.'?'am':'pm';b.appendChild(ap)}
       const n=dayDiff(dd),late=dueClass(t)==='late';
       s.textContent=late&&n===0?'atrasada':n===0?'hoy':fmtDay(dd).toLowerCase().replace(/\.$/,'');
       if(late)s.className='late';
@@ -1417,6 +1466,8 @@ function cardEl(t,o){
     }else{const s=document.createElement('small');s.textContent='sin hora';h.appendChild(s)}
     c.insertBefore(h,c.firstChild);
   }
+  // en el celular la pastilla de fecha no se ve en el tablero: el rango va en su propia línea
+  if(t.g&&o.hora){const g=document.createElement('span');g.className='from';g.textContent='📅 '+spanTxt(t).replace(/ · (Todo el día|[^·]*m\.) · /,' · ');c.querySelector('.ct').appendChild(g)}
   if(t.de){const g=document.createElement('span');g.className='from';g.textContent='de '+t.de+(t.con?' · con '+t.con.map(n=>n.split(' ')[0]).join(' y '):'');c.querySelector('.ct').appendChild(g)}
   else if(Array.isArray(t.con)&&t.con.length){const g=document.createElement('span');g.className='from';g.textContent='con '+t.con.map(n=>String(n).split(' ')[0]).join(' y ');c.querySelector('.ct').appendChild(g)}   // 15-nov · tu copia de una tarea que también enviaste
   {const p=parDe(t);if(p){const g=document.createElement('div');g.className='par';g.textContent='⏱ Misma hora que «'+(p.title.length>34?p.title.slice(0,33)+'…':p.title)+'»';c.querySelector('.ct').appendChild(g)}}
@@ -1494,6 +1545,8 @@ function escalate(){
 }
 function rollover(){
   const todayK=ymd(new Date());
+  const fin=S.tasks.filter(t=>t.dia&&!t.done&&t.due&&dueK(t)<todayK);
+  if(fin.length){fin.forEach(t=>{t.done=true;t.doneAt=tEnd(t)});save()}
   const late=S.tasks.filter(t=>!t.done&&t.due&&dueK(t)<todayK&&t.rolledOn!==todayK).sort((a,b)=>new Date(a.due)-new Date(b.due));
   late.forEach((t,i)=>{t.rolledOn=todayK;t.q=1;t.order=-1000+i});
   if(late.length){reorder();save()}
@@ -1503,7 +1556,7 @@ function rollover(){
 // la app está abierta: al volver a entrar, cada cuadro arranca otra vez con las primeras).
 var TOPE_Q=3,OCULTAS={},quadAbierto={};
 function render(){
-  if(drag)return;
+  if(drag||calSel)return;
   paintProfile();paintAsgIn();paintPpl();paintBubs();paintSug();
   const now=new Date(), open=S.tasks.filter(t=>!t.done).concat(ATLAS);
   const sub=now.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
@@ -1512,10 +1565,10 @@ function render(){
   {const pf=profile(),nm=pf&&pf.nombre?String(pf.nombre).trim().split(/\s+/)[0]:'',hr=now.getHours();
    $('#hola').textContent=nm?(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches')+', '+nm:'Mi día';}
   // resumen
-  const late=open.filter(t=>t.due&&new Date(t.due)<now).length;
+  const late=open.filter(t=>t.due&&dueClass(t)==='late').length;
   const today=open.filter(t=>t.due&&dayDiff(new Date(t.due))===0&&new Date(t.due)>=now).length;
   // 2026-11-11 · Estética A: resumen del día. Cuenta lo que tenía fecha para HOY: cuántas van hechas y cuántas faltan.
-  {const deHoy=S.tasks.filter(t=>t.due&&dayDiff(new Date(t.due))===0),hechas=deHoy.filter(t=>t.done).length,tot=deHoy.length,faltan=tot-hechas;
+  {const deHoy=S.tasks.filter(t=>t.due&&!t.dia&&dayDiff(new Date(t.due))===0),hechas=deHoy.filter(t=>t.done).length,tot=deHoy.length,faltan=tot-hechas;
    const R=$('#res');if(R){R.textContent='';
     const ring=document.createElement('div');ring.className='ring';ring.style.setProperty('--p',tot?Math.round(hechas/tot*100):0);ring.textContent=tot?hechas+'/'+tot:'–';
     const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
@@ -1526,7 +1579,7 @@ function render(){
   // llevaba a otro lado queda como numerito en su pestaña de abajo (programadas → Calendario).
   const f=$('#focus');f.innerHTML='';
   // el tablero muestra lo de hoy, lo atrasado y lo que no tiene fecha; lo futuro espera en el calendario
-  const kToday=ymd(now),board0=open.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open.length-board0.length;
+  const kToday=ymd(now),open1=unaPorGrupo(open),board0=open1.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open1.length-board0.length;
   // 2-dic · La más importante (de hoy, atrasada o sin fecha) sale del cuadro y va en su franja, encima de todo.
   const esTope=t=>t.top&&(!t.due||dueK(t)<=kToday),board=board0.filter(t=>!esTope(t)),topes=board0.filter(esTope).sort((a,b)=>(a.due?tStart(a):9e15)-(b.due?tStart(b):9e15));
   {const T=$('#tope');T.textContent='';
@@ -1580,6 +1633,7 @@ function render(){
   const cal=document.createElement('div');cal.className='cal';
   let h='<div class="calh"><b>'+calM.toLocaleDateString('es-CO',{month:'long',year:'numeric'})+'</b><button data-m="-1" aria-label="Mes anterior">‹</button><button data-m="1" aria-label="Mes siguiente">›</button></div><div class="calg">'+['L','M','M','J','V','S','D'].map(x=>'<div class="w">'+x+'</div>').join('');
   const off=(calM.getDay()+6)%7;
+  const enR=new Map();S.tasks.forEach(t=>{if((t.g||t.dia)&&t.due){const k=dueK(t),x=enR.get(k)||{};x.i=x.i!==false&&(!t.g||t.gd===k);x.f=x.f!==false&&(!t.g||t.gh===k);enR.set(k,x)}});
   for(let i=0;i<42;i++){
     const d=new Date(calM.getFullYear(),calM.getMonth(),1-off+i),k=ymd(d),out=d.getMonth()!==calM.getMonth();
     if(i>=28&&i%7===0&&out)break;
@@ -1588,9 +1642,9 @@ function render(){
     if(inf.missed.length)m+='<span class="no">✕'+inf.missed.length+'</span>';
     if(inf.planned.length)m+='<span class="pl">●'+inf.planned.length+'</span>';
     const na=asgDelDia(k).length;if(na)m+='<span class="as">↗'+na+'</span>';
-    h+='<button class="day'+(out?' out':'')+(k===todayK?' today':'')+(k===selDay?' sel':'')+'" data-day="'+k+'">'+d.getDate()+'<div class="m">'+m+'</div></button>';
+    h+='<button class="day'+(out?' out':'')+(k===todayK?' today':'')+(k===selDay?' sel':'')+(enR.has(k)?' rg'+(enR.get(k).i?' rg-i':'')+(enR.get(k).f?' rg-f':''):'')+'" data-day="'+k+'">'+d.getDate()+'<div class="m">'+m+'</div></button>';
   }
-  cal.innerHTML=h+'</div><div class="leg"><span class="ok">✓ hechas</span><span class="no">✕ sin hacer</span><span class="pl">● por hacer</span><span class="as">↗ asignaste</span></div>';
+  cal.innerHTML=h+'</div><div class="leg"><span class="ok">✓ hechas</span><span class="no">✕ sin hacer</span><span class="pl">● por hacer</span><span class="as">↗ asignaste</span></div><p class="caltip">'+(matchMedia('(pointer:coarse)').matches?'Mantén presionado un día y arrastra':'Arrastra sobre los días')+' para crear algo de varios días</p>';
   A.appendChild(cal);
   // resumen del día elegido
   const inf=dayInfo(selDay,todayK),[sy,sm,sd]=selDay.split('-').map(Number),sel=new Date(sy,sm-1,sd);
@@ -1619,7 +1673,7 @@ function render(){
   }else if(isToday){
     group('Te falta hoy',inf.planned.sort(byDue),'',{tag:true});
     group('Hiciste hoy',inf.done);
-    const rest=open.filter(t=>!t.due||dueK(t)>todayK);
+    const rest=unaPorGrupo(open).filter(t=>!t.due||dueK(t)>todayK);
     group('Mañana',rest.filter(t=>t.due&&dayDiff(new Date(t.due))===1).sort(byDue),'',{tag:true});
     group('Próximos días',rest.filter(t=>t.due&&dayDiff(new Date(t.due))>1).sort(byDue),'',{tag:true});
     group('Sin fecha',rest.filter(t=>!t.due).sort((a,b)=>a.q-b.q||a.order-b.order),'',{tag:true});
@@ -1696,6 +1750,76 @@ function getEnd(due){
   if(e<=due&&due.getHours()>=18&&hh<6)e.setDate(e.getDate()+1);
   return e;
 }
+/* todo el día y varios días, en la hoja */
+const fD2=$('#f-date2');let diaOn=false,varOn=false;
+function setRango(dia,hastaK){
+  diaOn=!!dia;varOn=!!hastaK;
+  $('#f-dia').classList.toggle('on',diaOn);$('#f-dia').setAttribute('aria-pressed',diaOn);
+  $('#f-var').classList.toggle('on',varOn);$('#f-var').setAttribute('aria-pressed',varOn);
+  $('#sheet').classList.toggle('tododia',diaOn);$('#sheet').classList.toggle('varios',varOn);
+  $('#f-l1').textContent=varOn?'Desde el día':'Día';
+  fD2.value=hastaK||'';fD2.min=fD.value||'';
+  if(diaOn){if(!fD.value)fD.value=ymd(new Date());fH.value=DIA_DE;fE.value=DIA_A;endTouched=true}
+  if(varOn){fR.value='';wkShow()}
+}
+const diasSel=()=>varOn&&fD2.value>fD.value?gDias(fD.value,fD2.value):fD.value?[fD.value]:[];
+// qué hay ya en esos días: se dice, no se impide
+function rangoHint(){
+  const L=diasSel(),el=$('#hint');if(!L.length||(!varOn&&!diaOn)||el.classList.contains('bad'))return;
+  const ya=S.tasks.concat(ATLAS).filter(t=>!t.done&&t.due&&L.includes(dueK(t))&&!(editing&&(t===editing||(t.g&&t.g===editing.g))));
+  el.textContent=(L.length>1?L.length+' días: '+rangoTxt(L[0],L[L.length-1]):fmtDay(deK(L[0])))+(diaOn?' · todo el día':'')+
+    (diaOn&&deK(L[0]).setHours(8)>Date.now()?(L.length>1?' · te aviso el primer día a las 8 a. m.':' · te aviso a las 8 a. m.'):'')+(ya.length?' · ya tienes '+ya.length+(ya.length===1?' pendiente: «':' pendientes: «')+ya.slice(0,2).map(t=>t.title.length>38?t.title.slice(0,37)+'…':t.title).join('», «')+'»'+(ya.length>2?'…':''):'');
+}
+$('#f-dia').onclick=()=>{
+  dateTouched=true;clearHint();
+  if(diaOn){setRango(false,fD2.value);endTouched=false;const d=deK(fD.value);d.setHours(9);setDue(d)}
+  else setRango(true,fD2.value);
+  autoQ();paintAtl();rangoHint();
+};
+$('#f-var').onclick=()=>{
+  dateTouched=true;clearHint();
+  if(varOn){setRango(diaOn,'');rangoHint();return}
+  const d=deK(fD.value||ymd(new Date()));if(!fD.value){const x=new Date(d);x.setHours(9);setDue(x)}
+  d.setDate(d.getDate()+1);asSel=[];asOther=false;asMe=false;paintWho();
+  setRango(diaOn||!fH.value,ymd(d));autoQ();paintAtl();rangoHint();
+};
+fD2.addEventListener('change',()=>{dateTouched=true;clearHint();rangoHint()});
+function guardarRango(title){
+  const L=diasSel(),now=new Date(),ult=L[L.length-1],g=L.length>1?(editing&&editing.g)||uid():null;
+  if(varOn&&fD2.value&&fD2.value<fD.value){toast('El último día debe ser después del primero');return}
+  if(L.length>RANGO_MAX){toast('Máximo '+RANGO_MAX+' días seguidos');return}
+  const viejos=editing?(editing.g?S.tasks.filter(t=>t.g===editing.g):[editing]):[];
+  const horas=L.map(k=>{const [h,m]=fH.value.split(':').map(Number),s=deK(k);s.setHours(h||0,m||0,0,0);return {k,s,e:getEnd(s)}});
+  if(horas.some(x=>x.e<=x.s)){toast('La hora final debe ser después de la inicial');return}
+  if(!diaOn)for(const x of horas){
+    const v=viejos.find(t=>dueK(t)===x.k);if(x.s<now||(v&&v.due===x.s.toISOString()&&tEnd(v)===x.e.getTime()))continue;
+    const c=clash(x.s.getTime(),x.e.getTime(),v&&v.id);if(c){blockMsg(c,null);return}
+  }
+  if(topSel){
+    const ya=topsDe(horas[0].s,viejos[0]).filter(t=>!viejos.includes(t));
+    if(ya.length>=TOP_MAX){toast('Máximo '+TOP_MAX+' destacadas por día');return}
+  }
+  const quedan=new Set();
+  horas.forEach((x,i)=>{
+    let t=viejos.find(v=>dueK(v)===x.k&&!quedan.has(v));const iso=x.s.toISOString();
+    if(!t&&i===0&&viejos.length===1)t=viejos[0];
+    if(!t){t={id:uid()+i,done:false,order:-1,created:Date.now()};S.tasks.push(t);if(!newId)newId=t.id}
+    quedan.add(t);
+    if(t.due!==iso){t.notified=x.s<=now;t.band=bandOf(iso)}
+    Object.assign(t,{title,q:pickQ,due:iso,end:x.e.toISOString()});
+    if(atlasLink)t.atl=atlSel;
+    if(diaOn)t.dia=1;else delete t.dia;
+    if(g){t.g=g;t.gd=L[0];t.gh=ult}else{delete t.g;delete t.gd;delete t.gh}
+    if(diaOn&&i)t.mudo=1;else delete t.mudo;
+    ponTop(t,topSel&&i===0);
+  });
+  S.tasks=S.tasks.filter(t=>!viejos.includes(t)||quedan.has(t));
+  reorder();save();closeSheet();
+  selDay=L[0]<ymd(now)?ymd(now):L[0];const d=deK(selDay);calM=new Date(d.getFullYear(),d.getMonth(),1);
+  render();newId=null;
+  toast((L.length>1?'Listo · '+L.length+' días, '+rangoTxt(L[0],ult):'Listo · '+fmtDay(horas[0].s).toLowerCase())+(diaOn?' · todo el día':''));
+  if('Notification'in window&&Notification.permission==='default')askPerm();
+}
 function clearHint(){const el=$('#hint');el.textContent='';el.className='';freeAt=null;hintAct=null}
 /* ---------- que no se crucen más de dos actividades ----------
    2-dic · Fabián: «se debería dejar poner hasta dos a la misma hora… si tengo seguimiento en Atlas pero necesito hacer alguna
@@ -1718,7 +1842,7 @@ function cruces(s,e,skip){
 // Lo que impide usar [s,e): sólo si en algún instante ya hay SIMUL a la vez. Devuelve, de esas, la que termina primero
 // (nextFree sigue buscando desde ahí). Tres seguidas dentro de una larga no cuentan como simultáneas entre sí.
 function clash(s,e,skip){
-  const L=cruces(s,e,skip);if(L.length<SIMUL)return null;
+  const L=cruces(s,e,skip).filter(t=>!t.dia);if(L.length<SIMUL)return null;   // una de todo el día avisa, no impide
   for(const x of [s].concat(L.map(tStart).filter(x=>x>s)).sort((a,b)=>a-b)){
     const a=L.filter(t=>tStart(t)<=x&&tEnd(t)>x);
     if(a.length>=SIMUL){const c=a.reduce((m,t)=>tEnd(t)<tEnd(m)?t:m);return Object.assign({},c,{con:a})}
@@ -1755,13 +1879,25 @@ function getDue(){
   return new Date(y,mo-1,da,hh,mm,0,0);
 }
 // t = tarjeta a editar; pre = pendiente que llegó por un enlace compartido
-function openSheet(t,pre){
+// 2-dic · Al crear desde el calendario, el día (o los días) ya viene puesto. Si lo que escribes trae otro día, manda lo escrito;
+// si trae sólo la hora, se le pone a ese día. Antes se ignoraban los dos y además se borraban del título. En cuanto tocas la
+// fecha a mano, manda tu mano (baseCal=null).
+let baseCal=null;
+function ponBase(){
+  const {a,b,dia}=baseCal,p=parsed||{};endTouched=false;
+  if(p.due&&p.conDia){setRango(false,'');setDue(p.due,p.end);if(p.hasta)setRango(p.sinHora,p.hasta);return}
+  const d=deK(a),u=p.due||null;d.setHours(u?u.getHours():9,u?u.getMinutes():0);
+  const e=u&&p.end?new Date(d.getTime()+(p.end-u)):null;
+  setRango(false,'');setDue(d,e);setRango(dia&&!u,b>a?b:'');
+}
+['change','click'].forEach(v=>$('#sheet').addEventListener(v,e=>{if(v==='change'?e.target!==fT:e.target.closest('.chip'))baseCal=null},true));
+function openSheet(t,pre,dias){baseCal=null;
   editing=t||null;parsed=null;fixed=!!pre;endTouched=!!((t&&t.end)||(pre&&pre.e));clearHint();dateTouched=!!(t||pre);quadTouched=!!(t||pre);repTouched=false;
   fT.value=t?t.title:pre?pre.t:'';
   setDue(t&&t.due?new Date(t.due):pre&&pre.d?new Date(pre.d):null,t&&t.end?new Date(t.end):pre&&pre.e?new Date(pre.e):null);setQ(t?t.q:pre?pre.q:2);fR.value='';
   // desde el calendario, un pendiente nuevo nace en el día que se está mirando
-  if(!t&&!pre&&$('#v-agenda').classList.contains('act')&&selDay&&selDay>ymd(new Date())){
-    const [y,m,d]=selDay.split('-').map(Number);setDue(new Date(y,m-1,d,9,0));dateTouched=true;
+  if(!t&&!pre&&!dias&&$('#v-agenda').classList.contains('act')&&selDay&&selDay>ymd(new Date())){
+    const [y,m,d]=selDay.split('-').map(Number);setDue(new Date(y,m-1,d,9,0));dateTouched=true;baseCal={a:selDay,b:'',dia:false};
   }
   $('#hint').textContent=pre?'Te enviaron este pendiente · revísalo y guarda':'';
   $('#f-del').style.display=t?'':'none';$('#f-share').style.display=t?'':'none';
@@ -1769,11 +1905,16 @@ function openSheet(t,pre){
   topTouched=!!(t||pre);setTop(!!(t&&t.top));
   $('#f-wk').checked=false;dowSel=[];wkShow();
   $('#f-save').textContent=t?'Guardar cambios':'Guardar';
+  $('#f-rg').style.display=t&&(t.asg||t.rule)?'none':'';
+  $('#f-del').textContent=t&&t.g?'Eliminar los '+gDias(t.gd,t.gh).length+' días':'Eliminar';
+  if(dias){fD.value=dias[0];dateTouched=true;baseCal={a:dias[0],b:dias[1],dia:true};setRango(true,dias[1]>dias[0]?dias[1]:'')}
+  else if(t&&t.g){fD.value=t.gd;setRango(t.dia,t.gh)}else setRango(t&&t.dia,'');
   asSel=[];asOther=false;asMe=false;$('#as-mail').value='';$('#as-nota').value='';paintWho();
   // 12-nov · Nueva: «Con el título». Las de antes (y las que te asignan) siguen como estaban: «Solo Ocupado».
   atlSel=t?(t.atl||'o'):pre?'o':'t';$('#atl-tbox').style.display=atlasLink&&sess?'':'none';paintAtl();
   if(pre&&pre.assign){$('#hint').textContent='Elige a quién se la asignas';fixed=false}
   if(t&&t.de)$('#hint').textContent='Te la asignó '+t.de+(t.nota?' · «'+t.nota+'»':'');
+  autoQ();rangoHint();
   document.body.classList.add('sheet');
   if(!t&&!pre)setTimeout(()=>fT.focus(),260);
 }
@@ -1782,7 +1923,7 @@ function autoQ(){
   if(quadTouched)return;
   const due=getDue();
   // 2-dic · si ya hay una a esa misma hora, la nueva va a su cuadro para que queden en la misma casilla
-  const par=due&&!(parsed&&parsed.urgent)&&S.tasks.concat(ATLAS).find(x=>!x.done&&x.due&&x!==editing&&Math.floor(tStart(x)/6e4)===Math.floor(due/6e4));
+  const par=due&&!(parsed&&parsed.urgent)&&S.tasks.concat(ATLAS).find(x=>!x.done&&x.due&&!x.dia&&!diaOn&&x!==editing&&Math.floor(tStart(x)/6e4)===Math.floor(due/6e4));
   setQ(parsed&&parsed.urgent?1:par?par.q:due?bandOf(due):2);
 }
 const REPN={d:'todos los días',wd:'de lunes a viernes',w:'cada semana',m:'cada mes',y:'cada año'};
@@ -1790,15 +1931,20 @@ function onText(){
   if(editing||fixed)return;
   parsed=parseEs(fT.value);
   $('#hint').className='';freeAt=null;
-  if(!dateTouched)setDue(parsed.due,parsed.end);
+  if(baseCal&&!asgWanted())ponBase();
+  else if(!dateTouched){
+    if(diaOn||varOn){setRango(false,'');endTouched=false}
+    setDue(parsed.due,parsed.end);
+    if(parsed.hasta)setRango(parsed.sinHora,parsed.hasta);
+  }
   if(!repTouched){fR.value=parsed.rep||'';if(parsed.dows&&parsed.dows.length)dowSel=parsed.dows.slice()}
   if(!topTouched)setTop(!!parsed.top);
   wkShow();
   const due=getDue(),bits=[];
   if(due)bits.push('Te aviso '+fmtDue(due).toLowerCase());
   if(fR.value)bits.push('se repite '+(fR.value==='w'&&dowSel.length?'cada '+dowTxt(dowSel):REPN[fR.value]));
-  $('#hint').textContent=(parsed.due||parsed.rep)?bits.join(' · '):'';
-  autoQ();
+  $('#hint').textContent=(parsed.due||parsed.rep)&&!diaOn?bits.join(' · '):'';
+  autoQ();rangoHint();
 }
 fT.addEventListener('input',onText);
 fT.addEventListener('change',onText);
@@ -1806,7 +1952,8 @@ fT.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#she
 [fD,fH].forEach(i=>i.addEventListener('change',()=>{
   dateTouched=true;clearHint();
   const d=getDue();if(d&&!endTouched)fE.value=hm(new Date(d.getTime()+DEF*6e4));
-  autoQ();
+  fD2.min=fD.value;if(varOn&&fD2.value<fD.value)fD2.value=fD.value;
+  autoQ();rangoHint();
 }));
 fE.addEventListener('change',()=>{endTouched=true;clearHint()});
 $('#hint').onclick=()=>{
@@ -1833,7 +1980,7 @@ $('#f-dows').onclick=e=>{
   const h=$('#hint');if(!h.classList.contains('bad'))h.textContent='Se repite cada '+dowTxt(dowSel);
 };
 fR.addEventListener('change',()=>{repTouched=true;wkShow()});
-$$('.chip').forEach(c=>c.onclick=()=>{
+$$('.chip[data-when]').forEach(c=>c.onclick=()=>{
   const n=new Date(),w=c.dataset.when;let d=null;
   if(w!=='no'){
     d=day0(n);d.setDate(d.getDate()+(+w));
@@ -1841,6 +1988,7 @@ $$('.chip').forEach(c=>c.onclick=()=>{
     else if(w==='0'){const t=new Date(n.getTime()+36e5);d.setHours(t.getHours(),Math.floor(t.getMinutes()/5)*5);if(ymd(d)!==ymd(n)){d=new Date(n);d.setHours(23,55,0,0)}}
     else d.setHours(9);
   }
+  if(diaOn||varOn){const x=diaOn;if(x&&w!=='no')d.setHours(8);setRango(false,'');endTouched=false;dateTouched=true;setDue(d);if(x&&w!=='no')setRango(true,'');$('#hint').textContent='';autoQ();return}
   dateTouched=true;setDue(d);$('#hint').textContent='';autoQ();
 });
 $$('#qpick button').forEach(b=>b.onclick=()=>{quadTouched=true;setQ(+b.dataset.q)});
@@ -1877,6 +2025,8 @@ $('#sheet').addEventListener('submit',e=>{
   // se vuelve a leer la frase al guardar: el dictado del teclado no siempre avisa mientras escribe
   if(!editing&&!fixed){onText();if(parsed&&parsed.title)title=parsed.title}
   if(!title){toast('Escribe o dicta el pendiente');fT.focus();return}
+  // con repetición o asignada a alguien, «todo el día» es sólo el horario (8 a. m. a 6 p. m.)
+  if(fD.value&&(varOn||(editing&&(editing.g||editing.dia))||(diaOn&&!fR.value&&!asgWanted()))){if(!fH.value)setRango(true,fD2.value);guardarRango(title);return}
   let due=getDue();const now=new Date(),rep=editing?'':fR.value;
   let end=getEnd(due);
   if(due&&end<=due){toast('La hora final debe ser después de la inicial');return}
@@ -1943,6 +2093,11 @@ $('#f-del').onclick=async()=>{
     if(m==null)return;
     asgSend({accion:'responder',id:t.asg,acepta:false,motivo:m||'La quitó de su tablero'});
     S.tasks=S.tasks.filter(x=>x!==t);save();closeSheet();render();toast('Le avisé a '+(t.de||'quien te la asignó'));return;
+  }
+  if(editing.g){
+    const g=editing.g,ok=await askText('¿Eliminar los '+gDias(editing.gd,editing.gh).length+' días?','«'+editing.title+'», del '+rangoTxt(editing.gd,editing.gh)+'. Para quitar sólo uno de los extremos, cambia las fechas.','Eliminar',false,'Cancelar');
+    if(ok==null)return;
+    S.tasks=S.tasks.filter(t=>t.g!==g);save();closeSheet();render();toast('Eliminada');return;
   }
   S.tasks=S.tasks.filter(t=>t!==editing);save();closeSheet();render();toast('Eliminada');
 };
@@ -2202,6 +2357,54 @@ document.addEventListener('click',e=>{
   if(!t.done)openSheet(t);
 });
 
+/* ---------- arrastrar sobre los días del calendario (2-dic) ----------
+   Dedo: mantener presionado un instante y arrastrar (deslizar sin esperar sigue moviendo la pantalla). Ratón: arrastrar.
+   Al soltar sobre otro día se abre la hoja con esos días puestos. Un toque corto sigue eligiendo el día. */
+var calSel=null;
+let calPend=null;
+const calDia=(x,y)=>{const e=document.elementFromPoint(x,y),b=e&&e.closest('#v-agenda .day[data-day]');return b?b.dataset.day:null};
+function calPinta(){
+  const [a,b]=[calSel.a,calSel.b].sort();
+  $$('#v-agenda .day').forEach(d=>d.classList.toggle('pin',d.dataset.day>=a&&d.dataset.day<=b));
+}
+function calEmpieza(k){calSel={a:k,b:k};calPinta();if(navigator.vibrate)navigator.vibrate(18)}
+function calMueve(x,y){const k=calDia(x,y);if(k&&k!==calSel.b){calSel.b=k;calPinta();if(navigator.vibrate)navigator.vibrate(8)}}
+function calSuelta(cancela){
+  const [a0,b]=[calSel.a,calSel.b].sort(),hoy=ymd(new Date()),a=a0<hoy&&b>=hoy?hoy:a0;
+  const uno=calSel.a===calSel.b;calSel=null;
+  if(!cancela){
+    if(uno)selDay=a0;
+    else if(b<hoy)toast('Esos días ya pasaron');
+    else{selDay=a;render();openSheet(null,null,[a,b]);return}
+  }
+  render();
+}
+{const V=$('#v-agenda');
+V.addEventListener('touchstart',e=>{
+  if(calPend){clearTimeout(calPend.t);calPend=null}
+  const b=e.target.closest('.day[data-day]');if(!b||e.touches.length>1||calSel)return;
+  const p=e.touches[0],k=b.dataset.day;
+  calPend={x:p.clientX,y:p.clientY,t:setTimeout(()=>{calPend=null;calEmpieza(k)},220)};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  const p=e.touches[0];
+  if(calSel){if(e.cancelable)e.preventDefault();calMueve(p.clientX,p.clientY)}
+  else if(calPend&&Math.hypot(p.clientX-calPend.x,p.clientY-calPend.y)>9){clearTimeout(calPend.t);calPend=null}
+},{passive:false});
+const fin=c=>e=>{if(calPend){clearTimeout(calPend.t);calPend=null}if(calSel){if(e.cancelable)e.preventDefault();calSuelta(c)}};
+document.addEventListener('touchend',fin(false),{passive:false});
+document.addEventListener('touchcancel',fin(true),{passive:false});
+V.addEventListener('contextmenu',e=>{if(e.target.closest('.day'))e.preventDefault()});
+let mp=null;
+V.addEventListener('mousedown',e=>{const b=e.button===0&&e.target.closest('.day[data-day]');if(b)mp=b.dataset.day});
+document.addEventListener('mousemove',e=>{
+  if(!mp&&!calSel)return;
+  if(calSel){e.preventDefault();calMueve(e.clientX,e.clientY);return}
+  const k=calDia(e.clientX,e.clientY);if(k&&k!==mp){calEmpieza(mp);calMueve(e.clientX,e.clientY)}
+});
+document.addEventListener('mouseup',()=>{mp=null;if(calSel)calSuelta(false)});
+}
+
 /* ---------- arrastrar entre cuadrantes ---------- */
 // La tarjeta levantada se mueve una sola vez por cuadro de pantalla y el hueco sólo se
 // reacomoda cuando el dedo sale de él: así no tiembla ni salta en el celular.
@@ -2362,7 +2565,7 @@ async function syncNow(){
     if(!canNotify||Notification.permission!=='granted')return false;
     const sub=await pushSub();if(!sub)return false;
     const now=Date.now();
-    const reminders=(sess?S.tasks:[]).filter(t=>!t.done&&t.due&&new Date(t.due).getTime()>now)
+    const reminders=(sess?S.tasks:[]).filter(t=>!t.done&&t.due&&!t.mudo&&new Date(t.due).getTime()>now)
       .map(t=>({id:t.id,title:avTit(t),body:QN[t.q]+' · '+spanTxt(t).replace(/^[^·]*· /,''),due:t.due}))
       // los de Atlas llevan a quién llamar; el servidor borra cada uno apenas lo envía
       .concat((sess?ATLAS:[]).filter(t=>t.due&&new Date(t.due).getTime()>now).map(atlasAviso))
@@ -2424,7 +2627,7 @@ function tick(){
   if(!sess)return;
   const now=Date.now();let ch=false;
   for(const t of S.tasks){
-    if(!t.done&&t.due&&!t.notified&&new Date(t.due).getTime()<=now){t.notified=true;ch=true;notify(t)}
+    if(!t.done&&t.due&&!t.notified&&new Date(t.due).getTime()<=now){t.notified=true;ch=true;if(!t.mudo)notify(t)}
   }
   if(ch)save();
   if(drag)return;
@@ -4652,7 +4855,7 @@ document.addEventListener('touchstart',e=>{
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   if(!ptr)return;
-  if(drag||scrollY>0){ptr=null;ptrShow(0);return}
+  if(drag||calSel||scrollY>0){ptr=null;ptrShow(0);return}
   ptr.d=e.touches[0].clientY-ptr.y;ptrShow(ptr.d>24?ptr.d:0);
 },{passive:true});
 document.addEventListener('touchend',()=>{
