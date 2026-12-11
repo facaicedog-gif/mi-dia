@@ -3359,9 +3359,10 @@ const N_NUEVAS=3;
 function nuevasHy(){const m=(atlasLink&&sess)?sugMia():null;return m&&Array.isArray(m.items)?m.items.slice(0,N_NUEVAS):[]}
 function nuevaEl(x){
   const b=document.createElement('button');b.type='button';b.className='nuv';
-  const tg=document.createElement('span');tg.className='tg';tg.textContent=x.volvio?'🔁 YA LLEGÓ EL CONTACTO':'✨ NUEVA · primer contacto';
+  /* 10-dic · «♻ Volvió»: la descartada cuyo motivo ya no vale (Atlas, lib/vigilar-descartes.js). Fabián: «Primera en Focus». */
+  const tg=document.createElement('span');tg.className='tg';tg.textContent=x.regreso?'♻ VOLVIÓ · de tus descartadas':x.volvio?'🔁 YA LLEGÓ EL CONTACTO':'✨ NUEVA · primer contacto';
   const nb=document.createElement('b');nb.textContent=x.nombre||'Empresa';
-  const c=x.contacto||{},sm=document.createElement('small');sm.textContent=[c.nombre,x.ciudad].filter(Boolean).join(' · ')||'Sin contacto con nombre';
+  const c=x.contacto||{},sm=document.createElement('small');sm.textContent=x.regreso&&x.regreso.razon?x.regreso.razon:([c.nombre,x.ciudad].filter(Boolean).join(' · ')||'Sin contacto con nombre');
   const k=W_CANAL[x.canal]||['Contacto',''],ch=document.createElement('span');ch.className='ch';ch.textContent=k[0];
   b.append(tg,nb,sm,ch);b.addEventListener('click',()=>wsOpen(x.company_id,{nombre:x.nombre}));
   return b;
