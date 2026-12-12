@@ -161,6 +161,7 @@ body.out header,body.out main,body.out nav{visibility:hidden}
 /* 11-dic · acceso directo al chat del equipo (Fabián: «no veo dónde están los chats»): antes sólo por Cuenta → Contactos → Tu equipo */
 #eqb{display:none;width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);place-items:center;position:relative;color:var(--blue)}
 #eqb.ver{display:grid}
+.eqfallo{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:8px 0;font-size:14px;color:var(--mut)}.eqfallo span{flex:1}.eqfallo button{font:inherit;font-weight:700;color:var(--blue);background:none;border:0;padding:6px;min-height:40px}
 #eqb i{display:none;position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--q1);color:#fff;font:800 11px/19px system-ui,sans-serif;font-style:normal;border:2px solid #fff}
 #eqb i.n{display:block}
 #acct-pop{display:none;position:fixed;z-index:30;top:calc(64px + env(safe-area-inset-top));right:12px;background:var(--card);border-radius:16px;box-shadow:0 12px 32px rgba(20,32,51,.22);padding:14px;min-width:230px}
@@ -3020,9 +3021,9 @@ const atlasModo=()=>!!(atlasLink||lsGet(ATLAS_ON,false));
 // Quien conectó Atlas una vez queda en modo Atlas en este celular (así no lo manda a github.io si cierra sesión).
 const paintModo=()=>{if(atlasLink&&!lsGet(ATLAS_ON,false))lsSet(ATLAS_ON,true);document.body.classList.toggle('con-atlas',atlasModo())};
 paintModo();
-async function atlasCall(llamada,enlace,keepalive){
+async function atlasCall(llamada,enlace,keepalive,senal){
   const tk=await token();if(!tk)throw new Error('Sin conexión.');
-  const r=await fetch(API,{method:'POST',keepalive:!!keepalive,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({op:'atlas',llamada,enlace:enlace||(atlasLink&&atlasLink.token)||''})});
+  const r=await fetch(API,{method:'POST',signal:senal,keepalive:!!keepalive,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({op:'atlas',llamada,enlace:enlace||(atlasLink&&atlasLink.token)||''})});
   let j={};try{j=await r.json()}catch(e){}
   j.status=r.status;return j;
 }
@@ -3059,6 +3060,7 @@ function atlasKeep(){
 function atlasStart(){
   if(atlasLink&&sess&&atlasLink.uid!==sess.uid){atlasLink=null;lsSet('midia.atlas',null);lsSet('midia.atlas.cache',null)}
   ATLAS=atlasLink?lsGet('midia.atlas.cache',[]).map(atlasMap):[];
+  eqDeCache();
   if(atlasLink)atlasLoad(true);else atlasRestaurar();
   // 13-nov · Si quedó una gestión a medias (la app se cerró antes de guardar), se avisa al volver.
   const bor=lsGet('midia.ws.borrador',null);   // con la clave escrita: atlasStart puede correr antes de que exista WS_BOR
@@ -3067,16 +3069,24 @@ function atlasStart(){
 /* 12-nov (noche) · Fabián: «cada vez que se actualiza la app se sale la cuenta de Atlas y tengo que volver a enviar código».
    La conexión ya no vive sólo en este celular: el servidor de Mi día la guarda a nombre de tu cuenta y aquí se recupera
    sola (otra dirección, app reinstalada, sesión cerrada y vuelta a abrir). «Desconectar» sí la borra de los dos lados. */
+// 12-dic · Si la recuperación fallaba (un corte de red al abrir), no se volvía a intentar hasta cerrar y abrir la app. Ahora
+// reintenta a los 3, 10 y 30 s y al volver a la app. «No hay conexión guardada» es una respuesta, no un fallo: ahí no insiste.
+let restT=null,restN=0,restOcupado=false;
+function atlasRestaurarLuego(){if(restN<3){clearTimeout(restT);restT=setTimeout(atlasRestaurar,[3000,10000,30000][restN++])}}
 async function atlasRestaurar(){
-  if(atlasLink||!sess)return;
+  if(atlasLink||!sess||restOcupado)return;
+  restOcupado=true;
   try{
-    const tk=await token();if(!tk)return;
+    const tk=await token();if(!tk){atlasRestaurarLuego();return}
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({op:'atlas_restaurar'})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok||!j.token||atlasLink||!sess)return;
+    if(!r.ok||!j.ok){console.warn('Mi día: no se recuperó la conexión con Atlas ('+r.status+')');atlasRestaurarLuego();return}
+    if(!j.token||atlasLink||!sess)return;
+    restN=0;
     atlasLink={token:j.token,nombre:j.nombre||'',uid:sess.uid};lsSet('midia.atlas',atlasLink);
-    paintAtlas();atlasLoad(true);
-  }catch(e){console.warn('Mi día: no se pudo recuperar la conexión con Atlas')}
+    paintAtlas();atlasLoad(true);eqPend(true);   // 12-dic · el 💬 sale en cuanto hay conexión: antes esperaba la ronda de los 2 min
+  }catch(e){console.warn('Mi día: no se pudo recuperar la conexión con Atlas',e.message);atlasRestaurarLuego()}
+  finally{restOcupado=false}
 }
 async function atlasLoad(force){
   if(!atlasLink||!sess||atlasBusy||drag)return;
@@ -3093,11 +3103,13 @@ async function atlasLoad(force){
   sugLoad(force);   // 2026-11-11 · «Atlas te sugiere» va al ritmo de los pendientes
 }
 function atlasOlvidar(){
+  eqOlvidar();
   atlasLink=null;lsSet('midia.atlas',null);lsSet('midia.atlas.cache',null);atlasSet([]);ocuFirma='';lsSet('midia.atlas.ocu',null);tarFirma='';lsSet('midia.atlas.tar',null);
 }
 async function atlasOff(quiet){
   if(!atlasLink)return;
   try{await atlasCall({operacion:'desvincular'})}catch(e){}
+  eqOlvidar();
   atlasLink=null;atlasPrefs={};lsSet('midia.atlas',null);lsSet('midia.atlas.prefs',null);atlasSet([]);syncSoon();ocuFirma='';lsSet('midia.atlas.ocu',null);tarFirma='';lsSet('midia.atlas.tar',null);
   if(!quiet){render();paintAtlas();toast('Atlas desconectado de este celular')}
 }
@@ -3205,7 +3217,7 @@ async function atlasLinkNow(){
     // La prueba de la autorización para conectar Atlas queda en la cuenta, como la de la cuenta misma.
     token().then(tk=>authCall('user',{data:{consentimiento_atlas:consentRegistro('conectar-atlas')}},tk,'PUT')).catch(()=>{});
     atlCon={paso:'pedir',correo:'',enviado:false,min:15,desde:0,a:'',pedirCorreo:false,aviso:'',ok:false};clearTimeout(atlT);
-    delete $('#atl-box').dataset.open;paintAtlas();toast('Atlas conectado');await atlasLoad(true);
+    delete $('#atl-box').dataset.open;paintAtlas();toast('Atlas conectado');eqPend(true);await atlasLoad(true);
   }catch(e){msg.style.color='var(--q1)';msg.textContent='Sin conexión. Inténtalo de nuevo.'}
 }
 
@@ -4993,7 +5005,7 @@ function cloudSoon(){clearTimeout(cloudT);cloudT=setTimeout(cloudSync,1200)}
 let ticks=0;
 setInterval(()=>{if(sess&&!document.hidden&&++ticks%4===0)cloudSync()},15000);
 // al salir de la app se sube lo pendiente; al volver se baja lo nuevo y se busca versión nueva
-document.addEventListener('visibilitychange',()=>{cloudSync();if(!document.hidden){checkUpdate();atlasLoad();asgLoad(true,true);ctcSync()}});
+document.addEventListener('visibilitychange',()=>{cloudSync();if(!document.hidden){checkUpdate();if(sess&&!atlasLink){restN=0;atlasRestaurar()}atlasLoad();asgLoad(true,true);ctcSync()}});
 
 /* ── 10-dic · 💬 TU EQUIPO DE ATLAS («Contactos» de Atlas en Mi día) ─────────────────────────────────────────────────
    Maqueta aprobada por Fabián (cap_midia_msg): la misma píldora pequeña en el tablero, la lista con sus números
@@ -5001,14 +5013,36 @@ document.addEventListener('visibilitychange',()=>{cloudSync();if(!document.hidde
    midia-puente op «contactos»): aquí no se guarda nada salvo la última firma de la píldora cerrada. Las tareas y reuniones
    aceptadas entran a la agenda de Atlas y por ahí llegan a «Hacer ya» con su aviso, como cualquier pendiente de Atlas.
    Va APARTE de los contactos de Mi día (personas con Google): éstos son los compañeros de la cuenta de Atlas. */
-const EQ={personas:[],con:null,msgs:[],tipo:'mensaje',at:0,busy:false,ult:null,total:0};
+const EQ={personas:[],con:null,msgs:[],tipo:'mensaje',at:0,busy:false,ult:null,total:0,hilos:{},cargando:false,error:'',vez:0};
+/* 12-dic · Fabián: «la pestaña de mensajes se tarda demasiado en aparecer y en algunos casos no carga». Medido ese día en los
+   registros (24 h): el servidor contestó siempre, pero con p50 2,2 s, p90 hasta 6 s y máximo 8,4 s, y la app esperaba eso a
+   ciegas en cada apertura. Ahora la última lista se guarda en el celular (como los pendientes de Atlas) y sale de una vez
+   mientras llega la nueva. De la copia NO se usa quién está en línea: ese dato viejo sería mentira. Los hilos sólo quedan en
+   memoria. Se borra al cerrar sesión o desconectar Atlas. */
+const EQ_CACHE='midia.eq.cache';
+function eqGuardar(){if(sess&&atlasLink)lsSet(EQ_CACHE,{uid:sess.uid,total:EQ.total,personas:EQ.personas.map(p=>({id:p.id,nombre:p.nombre,ultimo:p.ultimo||null,sin_ver:p.sin_ver||null}))})}
+function eqDeCache(){
+  const c=lsGet(EQ_CACHE,null);
+  if(!atlasLink||!sess||!c||c.uid!==sess.uid||!Array.isArray(c.personas)){if(c)lsSet(EQ_CACHE,null);EQ.personas=[];EQ.total=0;EQ.hilos={}}
+  else if(!EQ.personas.length){EQ.personas=c.personas;EQ.total=c.total||0}
+  eqBoton();
+}
+function eqOlvidar(){lsSet(EQ_CACHE,null);Object.assign(EQ,{personas:[],con:null,msgs:[],hilos:{},ult:null,total:0,at:0});eqPill()}
 const eqEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const eqHora=iso=>new Date(iso).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
 const eqDia=iso=>new Date(iso).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'});
 async function eqCall(que,extra){
-  const j=await atlasCall(Object.assign({operacion:'contactos',que},extra||{}));
-  if(!j.ok)throw new Error(j.error||'Atlas no respondió ('+j.status+').');
-  return j;
+  // Lo que sólo lee tiene tope de 12 s y un segundo intento (en el iPhone, al volver de segundo plano, una petición puede quedar
+  // colgada). Enviar y responder NO se repiten solos: podrían llegar dos veces.
+  const lee=que==='directorio'||que==='pendientes'||que==='conversacion';
+  for(let n=0;;n++){
+    const ac=lee&&window.AbortController?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),12000):0;
+    let j=null,err=null;
+    try{j=await atlasCall(Object.assign({operacion:'contactos',que},extra||{}),null,false,ac?ac.signal:undefined)}catch(e){err=e}finally{clearTimeout(t)}
+    if(j&&j.ok)return j;
+    if(lee&&n===0&&(err||j.status>=500)){await new Promise(r=>setTimeout(r,700));continue}
+    throw new Error(err?'Atlas está tardando más de lo normal. Revisa tu conexión y toca «Reintentar».':j.error||'Atlas no respondió ('+j.status+').');
+  }
 }
 // 11-dic · Verde = EN LÍNEA de verdad (gemela de textoPresencia en Atlas, radar/contactos-equipo.js). Antes salía de la
 // agenda vacía y a las 10 p. m. todos aparecían en verde.
@@ -5036,7 +5070,7 @@ async function eqPend(force){
     // Con la lista a la vista se pide la lista: trae lo mismo + quién está en línea.
     const V=$('#v-eq'),lista=V&&V.classList.contains('act')&&EQ.personas.length;
     const j=await eqCall(lista?'directorio':'pendientes');EQ.total=j.total||0;EQ.ult=(lista?j.ultimo_sin_ver:j.ultimo)||null;
-    if(lista){EQ.personas=j.personas||[];if(!EQ.con)eqPintarLista()}
+    if(lista){EQ.personas=j.personas||[];eqGuardar();if(!EQ.con)eqPintarLista()}
     eqPill()}
   catch(e){console.warn('equipo de Atlas: no se pudo revisar',e.message)}   // el aviso no interrumpe: reintenta en 2 min
 }
@@ -5058,18 +5092,32 @@ function showEq(con){
 }
 async function eqLista(abrir){
   const V=$('#v-eq');if(!V)return;
-  if(!EQ.con)V.innerHTML='<button type="button" class="bk" data-asg-back>‹ Tablero</button><h2 class="t">Tu equipo de Atlas</h2><p class="s">Escríbeles, pídeles una tarea o proponles una reunión. Lo ven en Atlas y en su Mi día.</p><div id="eq-l"><p class="empty">Cargando…</p></div>';
+  const vez=++EQ.vez;   // si se tocó otra cosa mientras llegaba, esta respuesta ya no pinta
+  // Desde un aviso se abre un chat concreto: con la persona en la copia se abre ya; sin ella, se dice que está cargando
+  // (12-dic · antes la pantalla quedaba en blanco, y si fallaba se quedaba así).
+  if(abrir&&EQ.personas.some(p=>p.id===abrir)){eqAbrir(abrir);return}
+  EQ.con=null;
+  V.innerHTML='<button type="button" class="bk" data-asg-back>‹ Tablero</button><h2 class="t">Tu equipo de Atlas</h2><p class="s">Escríbeles, pídeles una tarea o proponles una reunión. Lo ven en Atlas y en su Mi día.</p><p id="eq-act" class="s" aria-live="polite"></p><div id="eq-l"><p class="empty">Cargando…</p></div>';
+  if(EQ.personas.length){eqPintarLista();$('#eq-act').textContent='Actualizando…'}
   try{
-    const j=await eqCall('directorio');EQ.personas=j.personas||[];EQ.total=j.total||0;
+    const j=await eqCall('directorio');EQ.personas=j.personas||[];EQ.total=j.total||0;eqGuardar();eqBoton();
+    if(vez!==EQ.vez||EQ.con)return;
+    const a=$('#eq-act');if(a)a.textContent='';
     if(abrir&&EQ.personas.some(p=>p.id===abrir)){eqAbrir(abrir);return}
     eqPintarLista();
-  }catch(e){const l=$('#eq-l');if(l)l.innerHTML='<p class="empty">'+eqEsc(e.message)+'</p>'}
+  }catch(e){
+    if(vez!==EQ.vez||EQ.con)return;
+    const a=$('#eq-act'),l=$('#eq-l');if(a)a.textContent='';
+    if(l)l.insertAdjacentHTML('afterbegin',eqFallo(e.message,'data-eq-lista'));
+    const c=l&&l.querySelector('.empty');if(c&&!EQ.personas.length)c.remove();
+  }
 }
+const eqFallo=(m,que)=>'<div class="eqfallo"><span>'+eqEsc(m)+'</span><button type="button" '+que+'>Reintentar</button></div>';
 function eqPintarLista(){
   const l=$('#eq-l');if(!l)return;
   if(!EQ.personas.length){l.innerHTML='<p class="empty">Todavía no hay nadie más activo en tu cuenta de Atlas.</p>';return}
   const nuevos=EQ.personas.filter(p=>p.sin_ver&&p.sin_ver.total),resto=EQ.personas.filter(p=>!(p.sin_ver&&p.sin_ver.total));
-  const fila=p=>{const [k,t]=eqLinea(p);const sub=p.ultimo?(p.ultimo.mio?'Tú: ':'')+p.ultimo.texto:t;
+  const fila=p=>{const [k,t]=eqLinea(p);const sub=p.ultimo?(p.ultimo.mio?'Tú: ':'')+p.ultimo.texto:p.presencia?t:'';
     return '<div class="crow eqr" data-eq-p="'+eqEsc(p.id)+'"><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc((p.nombre||'?')[0].toUpperCase())+'<i class="eqd '+k+'"></i></div><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc(sub)+'</small></div><div class="eqns">'+eqNums(p.sin_ver)+'</div></div>'};
   l.innerHTML=(nuevos.length?'<p class="sec">Con algo nuevo</p>'+nuevos.map(fila).join(''):'')+'<p class="sec">'+(nuevos.length?'Todos':'Tu equipo')+'</p>'+resto.map(fila).join('');
 }
@@ -5084,14 +5132,26 @@ function eqMsg(m){
   return '<div class="eqo '+(reu?'reu ':'')+lado+'"><b>'+(reu?'📅 Reunión':'📌 Tarea')+': '+eqEsc(m.texto)+'</b><span>'+eqEsc(cuando)+' · '+eqEsc(est)+'</span>'+emp+acc+'<small>'+eqHora(m.created_at)+'</small></div>';
 }
 async function eqAbrir(id){
-  EQ.con=id;EQ.tipo='mensaje';EQ.msgs=[];eqPintarChat();
-  try{const j=await eqCall('conversacion',{con:id});EQ.msgs=j.mensajes||[];eqPintarChat();eqPend(true)}
-  catch(e){const c=$('#eq-m');if(c)c.innerHTML='<p class="empty">'+eqEsc(e.message)+'</p>'}
+  const vez=++EQ.vez;
+  EQ.con=id;EQ.tipo='mensaje';EQ.msgs=EQ.hilos[id]||[];EQ.cargando=!EQ.hilos[id];EQ.error='';eqPintarChat();
+  try{
+    const j=await eqCall('conversacion',{con:id});EQ.hilos[id]=j.mensajes||[];
+    if(EQ.con!==id||vez!==EQ.vez)return;   // ya está en otro chat: estos mensajes no son de esa persona
+    EQ.msgs=EQ.hilos[id];EQ.cargando=false;eqHilo();eqPend(true);
+  }catch(e){if(EQ.con===id&&vez===EQ.vez){EQ.cargando=false;EQ.error=e.message;eqHilo()}}
 }
+// Sólo el hilo: repintar todo borraba lo que se estuviera escribiendo mientras llegaban los mensajes.
+function eqHiloHtml(){
+  let dia='';
+  const h=EQ.msgs.map(m=>{const d=eqDia(m.created_at),s=d!==dia?'<div class="eqdia">'+eqEsc(d)+'</div>':'';dia=d;return s+eqMsg(m)}).join('');
+  if(EQ.error)return h+eqFallo(EQ.error,'data-eq-otra');
+  return h||'<div class="eqdia">'+(EQ.cargando?'Cargando la conversación…':'Todavía no se han escrito. Empieza tú.')+'</div>';
+}
+function eqHilo(){const m=$('#eq-m');if(!m){eqPintarChat();return}m.innerHTML=eqHiloHtml();m.scrollTop=m.scrollHeight}
 function eqPintarChat(){
   const V=$('#v-eq'),p=EQ.personas.find(x=>x.id===EQ.con);if(!V||!p)return;
-  const [k,t]=eqLinea(p);let dia='';
-  const hilo=EQ.msgs.map(m=>{const d=eqDia(m.created_at),s=d!==dia?'<div class="eqdia">'+eqEsc(d)+'</div>':'';dia=d;return s+eqMsg(m)}).join('')||'<div class="eqdia">Todavía no se han escrito. Empieza tú.</div>';
+  const [k,t]=p.presencia?eqLinea(p):['no',''];
+  const hilo=eqHiloHtml();
   const f=new Date(Date.now()+36e5);f.setMinutes(0,0,0);const fv=new Date(f.getTime()-f.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   V.innerHTML='<div class="eqcab"><button type="button" class="bk" data-eq-lista>‹</button><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc((p.nombre||'?')[0].toUpperCase())+'<i class="eqd '+k+'"></i></div><div><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc(t)+'</small></div></div>'
     +'<div id="eq-m">'+hilo+'</div>'
@@ -5104,12 +5164,12 @@ async function eqEnviar(){
   if(EQ.busy)return;const t=$('#eq-t');const c={para:EQ.con,tipo:EQ.tipo,texto:t?t.value:''};
   if(EQ.tipo!=='mensaje'){const f=$('#eq-f');c.fecha=f&&f.value?new Date(f.value).toISOString():null;const d=$('#eq-d');if(d)c.duracion_min=Number(d.value)}
   EQ.busy=true;
-  try{const j=await eqCall('enviar',c);EQ.msgs.push(j.mensaje);EQ.tipo='mensaje';eqPintarChat();if(j.aviso)toast(j.aviso)}
+  try{const j=await eqCall('enviar',c);if(EQ.con!==c.para){(EQ.hilos[c.para]=EQ.hilos[c.para]||[]).push(j.mensaje);return}EQ.msgs.push(j.mensaje);EQ.hilos[c.para]=EQ.msgs;EQ.error='';EQ.tipo='mensaje';eqPintarChat();if(j.aviso)toast(j.aviso)}
   catch(e){toast(e.message)}finally{EQ.busy=false}
 }
 async function eqResponder(id,accion,btn){
   if(btn)btn.disabled=true;
-  try{const j=await eqCall('responder',{id,accion});EQ.msgs=EQ.msgs.map(m=>m.id===id?j.mensaje:m);eqPintarChat();
+  try{const j=await eqCall('responder',{id,accion});EQ.msgs=EQ.msgs.map(m=>m.id===id?j.mensaje:m);if(EQ.con)EQ.hilos[EQ.con]=EQ.msgs;eqPintarChat();
     toast(j.aviso||(accion==='aceptar'?'Reunión aceptada: quedó en tu agenda y en la suya.':accion==='hecha'?'Tarea hecha.':'Le avisaste que no puedes.'));
     if(accion!=='rechazar')atlasLoad(true);
   }catch(e){toast(e.message);if(btn)btn.disabled=false}
@@ -5121,6 +5181,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-eq-abrir]')){showEq();return}
   const p=t.closest('[data-eq-p]');if(p){eqAbrir(p.dataset.eqP);return}
   if(t.closest('[data-eq-lista]')){EQ.con=null;eqLista();return}
+  if(t.closest('[data-eq-otra]')){if(EQ.con)eqAbrir(EQ.con);return}
   const tp=t.closest('[data-eq-tipo]');if(tp){const tx=($('#eq-t')||{}).value||'';EQ.tipo=tp.dataset.eqTipo;eqPintarChat();const n=$('#eq-t');if(n){n.value=tx;n.focus()}return}
   if(t.closest('#eq-env')){eqEnviar();return}
   const r=t.closest('[data-eq-r]');if(r){eqResponder(r.dataset.id,r.dataset.eqR,r);return}
