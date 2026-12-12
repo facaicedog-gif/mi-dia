@@ -46,9 +46,9 @@ if(window.top!==window.self){document.documentElement.style.display='none';try{w
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mi día">
+<meta name="apple-mobile-web-app-title" content="Atlas Mi día">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Mi día</title>
+<title>Atlas · Mi día</title>
 <style>
 :root{
   /* Estilo de la primera versión, con el blanco puro y el azul de Atlas. */
@@ -158,6 +158,11 @@ body.out header,body.out main,body.out nav{visibility:hidden}
 #a-msg{min-height:20px;font-size:13.5px;font-weight:600;color:var(--q1)}
 #a-msg.good{color:#12a150}
 #acct{width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--mut)}
+/* 11-dic · acceso directo al chat del equipo (Fabián: «no veo dónde están los chats»): antes sólo por Cuenta → Contactos → Tu equipo */
+#eqb{display:none;width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);place-items:center;position:relative;color:var(--blue)}
+#eqb.ver{display:grid}
+#eqb i{display:none;position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--q1);color:#fff;font:800 11px/19px system-ui,sans-serif;font-style:normal;border:2px solid #fff}
+#eqb i.n{display:block}
 #acct-pop{display:none;position:fixed;z-index:30;top:calc(64px + env(safe-area-inset-top));right:12px;background:var(--card);border-radius:16px;box-shadow:0 12px 32px rgba(20,32,51,.22);padding:14px;min-width:230px}
 #acct-pop.show{display:block}
 #acct-pop small{display:block;color:var(--mut);font-size:12px}
@@ -768,7 +773,7 @@ header p{color:rgba(255,255,255,.82);margin:0 0 3px;font-size:12.5px}
 body:has(#v-board.act) header{padding-bottom:52px}
 .beta{background:rgba(246,196,69,.18);color:#ffe29a;border-color:rgba(246,196,69,.45)}
 #auth .beta{background:var(--q3b);color:#8a5300;border-color:#f3d9a4}
-#acct,#bell{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+#acct,#bell,#eqb{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
 #acct.has{background-size:cover;background-position:center;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 #bell.on{color:var(--oro)}
 #bell:not(.on)::after{border-color:#2a59d6}
@@ -909,8 +914,8 @@ body.ws #bubs{display:none}
 /* ═══ 2026-11-15 · IMAGEN DE ATLAS (maqueta-imagen-atlas.html; Fabián: «me gusta mucho» → «Sí, constrúyelo») ═══
    Mi día toma el lenguaje del panel de Atlas (sistema de diseño «Atlas», https://claude.ai/artifact/RkvUCC5q1Ec5tkanftrDCC):
    la letra Nunito, el índigo #1D4ED8, los tríos de estado (texto · fondo · borde), tarjetas blancas con borde y sombra suave,
-   radios 8/10/12. Quien no usa Atlas no ve la palabra Atlas (regla del 12-nov): ve la misma letra y los mismos colores, que no
-   nombran a nadie; «Mi día · de Atlas» sólo sale en modo Atlas. Es una CAPA, como «Atlas de noche»: quitar este bloque devuelve
+   radios 8/10/12. 11-dic · la app se llama «Atlas · Mi día» para todos (decisión de Fabián: que se sepa de quién es); reemplaza la
+   regla del 12-nov de no nombrar a Atlas fuera del modo Atlas. La dirección sigue siendo /midia. Es una CAPA, como «Atlas de noche»: quitar este bloque devuelve
    todo como estaba. Nunito se sirve desde la propia app (fonts/): nada sale a Google. */
 @font-face{font-family:'Nunito';font-style:normal;font-weight:200 1000;font-display:swap;src:url('fonts/nunito-latin-ext.woff2') format('woff2');
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -928,9 +933,8 @@ html,body{font-family:"Nunito","Inter Variable",system-ui,-apple-system,"Segoe U
 header{background:linear-gradient(150deg,#1e3a8a 0%,#1d4ed8 70%,#2563eb 100%)}
 header::after{display:none}
 header h1{font-weight:800;letter-spacing:-.01em}
-.hmarca{display:none;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.92);margin:0 0 6px}
+.hmarca{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.92);margin:0 0 6px}
 .hmarca svg{width:18px;height:18px;flex:none}
-body.con-atlas .hmarca{display:flex}
 /* el punto de guardado (verde = todo en tu cuenta; naranja = cambios sin subir), en la esquina y fuera de la foto */
 #acct{overflow:visible}
 #acct::after{top:-4px;right:-4px;width:11px;height:11px;border:2.5px solid #fff;box-shadow:0 1px 2px rgba(15,23,42,.3)}
@@ -1082,7 +1086,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 <div id="auth">
   <form id="auth-f">
     <img src="icon-192.png" alt="">
-    <h2>Mi día<span class="beta">Beta</span></h2>
+    <h2>Atlas · Mi día<span class="beta">Beta</span></h2>
     <p id="a-sub">Tus pendientes, ordenados y contigo en cualquier dispositivo.</p>
     <p class="beta-n">Versión beta: la app está en desarrollo y puede cambiar. Tus datos quedan guardados en tu cuenta.</p>
     <div class="seg" id="a-seg"><button type="button" data-mode="in" class="on">Entrar</button><button type="button" data-mode="up">Crear cuenta</button></div>
@@ -1115,8 +1119,9 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 </div></div>
 <div id="ptr">Desliza para actualizar</div>
 <header>
-  <div class="hdt"><div class="hmarca"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.5" fill="#fff" opacity=".18"/><circle cx="12" cy="11" r="6" fill="#f0c33c"/><circle cx="21" cy="17" r="4.2" fill="#ffdd7a"/><circle cx="12.5" cy="22" r="3.4" fill="#d9a21b"/></svg>Mi día · de Atlas</div><p id="sub"></p><h1><span id="hola">Mi día</span><span class="beta" title="App en desarrollo">Beta</span></h1></div>
+  <div class="hdt"><div class="hmarca"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.5" fill="#fff" opacity=".18"/><circle cx="12" cy="11" r="6" fill="#f0c33c"/><circle cx="21" cy="17" r="4.2" fill="#ffdd7a"/><circle cx="12.5" cy="22" r="3.4" fill="#d9a21b"/></svg>Atlas · Mi día</div><p id="sub"></p><h1><span id="hola">Mi día</span><span class="beta" title="App en desarrollo">Beta</span></h1></div>
   <span class="sp"></span>
+  <button id="eqb" type="button" data-eq-abrir aria-label="Chats de tu equipo de Atlas" title="Chats de tu equipo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><i></i></button>
   <button id="acct" aria-label="Tu cuenta"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
   <button id="bell" aria-label="Avisos"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
 </header>
@@ -4612,7 +4617,7 @@ async function ctcInvitar(c){
   else if(nombre)L.push({id:uid(),nombre,cel:'',correo:'',usa:false,fav:false,inv:j.id,usado:0});
   ctcSet(L);save();paintCtc();
   const yo=(profile()&&profile().nombre)||'';
-  const txt='Hola'+(nombre?' '+nombre.split(' ')[0]:'')+', te invito a Mi día'+(yo?' ('+yo+')':'')+' para pasarnos tareas y recordatorios 🙌\nÁbrelo aquí y quedamos conectados:\n'+HOME+'#inv='+j.codigo;
+  const txt='Hola'+(nombre?' '+nombre.split(' ')[0]:'')+', te invito a Atlas · Mi día'+(yo?' ('+yo+')':'')+' para pasarnos tareas y recordatorios 🙌\nÁbrelo aquí y quedamos conectados:\n'+HOME+'#inv='+j.codigo;
   const url='https://wa.me/'+(c&&waNum(c.cel)?waNum(c.cel):'')+'?text='+encodeURIComponent(txt);
   // El enlace se abre con un toque tuyo (los navegadores bloquean abrir ventanas después de esperar al servidor).
   const q=$('#qa'),x=$('#qa-x'),f=$('#qa form');
@@ -4630,7 +4635,7 @@ async function invQuien(){
   try{
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'inv',codigo:invPend})});
     const j=await r.json();
-    if(j.ok&&j.nombre){showAuth('up');$('#a-sub').textContent=j.nombre+' te invitó a Mi día. Entra o crea tu cuenta y quedan conectados para pasarse tareas.'}
+    if(j.ok&&j.nombre){showAuth('up');$('#a-sub').textContent=j.nombre+' te invitó a Atlas · Mi día. Entra o crea tu cuenta y quedan conectados para pasarse tareas.'}
     else{invPend=null;lsSet('midia.inv',null)}
   }catch(e){}
 }
@@ -4868,8 +4873,8 @@ function paintPerm(){
 function pasosAvisos(){
   const dir=location.hostname==='atlas.veltrion.com.co'?'atlas.veltrion.com.co/midia':'facaicedog-gif.github.io/mi-dia';
   const t=isIOS
-    ?'1. Abre Ajustes del iPhone → Notificaciones.\n2. Busca «Mi día» y activa «Permitir notificaciones».\n3. Si ahí ya está activado, ese es otro ícono de Mi día (de otra dirección). Borra el ícono de Mi día de tu pantalla, abre '+dir+' en Safari, toca Compartir → «Agregar a inicio» y entra desde el ícono nuevo. Al abrirla, toca «Permitir».'
-    :'1. Toca el candado (o los tres puntos) junto a la dirección '+dir+'.\n2. Entra a «Permisos» o «Configuración del sitio» → «Notificaciones» → «Permitir».\n3. Si la instalaste en el teléfono: Ajustes → Aplicaciones → Mi día → Notificaciones → activadas.\n4. Cierra Mi día y vuelve a abrirla.';
+    ?'1. Abre Ajustes del iPhone → Notificaciones.\n2. Busca «Atlas Mi día» (o «Mi día», si la instalaste antes) y activa «Permitir notificaciones».\n3. Si ahí ya está activado, ese es otro ícono de Mi día (de otra dirección). Borra el ícono de Mi día de tu pantalla, abre '+dir+' en Safari, toca Compartir → «Agregar a inicio» y entra desde el ícono nuevo. Al abrirla, toca «Permitir».'
+    :'1. Toca el candado (o los tres puntos) junto a la dirección '+dir+'.\n2. Entra a «Permisos» o «Configuración del sitio» → «Notificaciones» → «Permitir».\n3. Si la instalaste en el teléfono: Ajustes → Aplicaciones → Atlas Mi día (o Mi día) → Notificaciones → activadas.\n4. Cierra Mi día y vuelve a abrirla.';
   const p=askText('Cómo activar los avisos',t,'Entendido',false,'Cerrar');
   $('#qa-p').style.whiteSpace='pre-line';
   p.then(()=>{$('#qa-p').style.whiteSpace=''});
@@ -5014,7 +5019,14 @@ function eqLibre(l){
 function eqNums(sv){
   sv=sv||{};return [['mensaje','m','💬'],['tarea','t','📌'],['reunion','r','📅']].filter(x=>sv[x[0]]>0).map(x=>'<span class="eqn '+x[1]+'">'+x[2]+' '+sv[x[0]]+'</span>').join('');
 }
+function eqBoton(){   // 11-dic · el botón 💬 de la cabecera: visible si Mi día está conectado a Atlas, con los sin leer
+  const b=$('#eqb');if(!b)return;
+  b.classList.toggle('ver',!!atlasLink);
+  const i=b.querySelector('i'),n=atlasLink?(EQ.total||0):0;
+  i.textContent=n>9?'9+':String(n);i.classList.toggle('n',n>0);
+}
 async function eqPend(force){
+  eqBoton();
   if(!atlasLink||!sess||document.hidden)return;
   if(!force&&Date.now()-EQ.at<110000)return;
   EQ.at=Date.now();
@@ -5022,6 +5034,7 @@ async function eqPend(force){
   catch(e){console.warn('equipo de Atlas: no se pudo revisar',e.message)}   // el aviso no interrumpe: reintenta en 2 min
 }
 function eqPill(){
+  eqBoton();
   const b=$('#eq-pill');if(!b)return;
   const firma=EQ.ult?EQ.ult.de+'|'+EQ.total:'';
   const enVista=$('#v-eq')&&$('#v-eq').classList.contains('act');
