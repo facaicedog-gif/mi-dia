@@ -5010,11 +5010,13 @@ async function eqCall(que,extra){
   if(!j.ok)throw new Error(j.error||'Atlas no respondió ('+j.status+').');
   return j;
 }
-function eqLibre(l){
-  const e=l&&l.estado;
-  if(e==='libre')return ['ya','Libre ahora'];
-  if(e==='ocupado')return ['hoy',l.hasta?'Ocupado hasta '+eqHora(l.hasta):'Ocupado'];
-  return ['no','No se sabe si está libre'];
+// 11-dic · Verde = EN LÍNEA de verdad (gemela de textoPresencia en Atlas, radar/contactos-equipo.js). Antes salía de la
+// agenda vacía y a las 10 p. m. todos aparecían en verde.
+function eqLinea(p){
+  const pr=(p&&p.presencia)||{},l=(p&&p.libre)||{};
+  if(pr.estado==='en_linea')return l.estado==='ocupado'?['hoy','En línea · ocupado'+(l.hasta?' hasta '+eqHora(l.hasta):'')]:['ya','En línea'];
+  if(pr.estado==='desconectado')return ['no','Sin conexión'+(pr.ultima?' · última vez '+eqDia(pr.ultima).toLowerCase()+' '+eqHora(pr.ultima):'')];
+  return ['no','No se sabe si está en línea'];
 }
 function eqNums(sv){
   sv=sv||{};return [['mensaje','m','💬'],['tarea','t','📌'],['reunion','r','📅']].filter(x=>sv[x[0]]>0).map(x=>'<span class="eqn '+x[1]+'">'+x[2]+' '+sv[x[0]]+'</span>').join('');
@@ -5030,7 +5032,12 @@ async function eqPend(force){
   if(!atlasLink||!sess||document.hidden)return;
   if(!force&&Date.now()-EQ.at<110000)return;
   EQ.at=Date.now();
-  try{const j=await eqCall('pendientes');EQ.total=j.total||0;EQ.ult=j.ultimo||null;eqPill()}
+  try{
+    // Con la lista a la vista se pide la lista: trae lo mismo + quién está en línea.
+    const V=$('#v-eq'),lista=V&&V.classList.contains('act')&&EQ.personas.length;
+    const j=await eqCall(lista?'directorio':'pendientes');EQ.total=j.total||0;EQ.ult=(lista?j.ultimo_sin_ver:j.ultimo)||null;
+    if(lista){EQ.personas=j.personas||[];if(!EQ.con)eqPintarLista()}
+    eqPill()}
   catch(e){console.warn('equipo de Atlas: no se pudo revisar',e.message)}   // el aviso no interrumpe: reintenta en 2 min
 }
 function eqPill(){
@@ -5062,7 +5069,7 @@ function eqPintarLista(){
   const l=$('#eq-l');if(!l)return;
   if(!EQ.personas.length){l.innerHTML='<p class="empty">Todavía no hay nadie más activo en tu cuenta de Atlas.</p>';return}
   const nuevos=EQ.personas.filter(p=>p.sin_ver&&p.sin_ver.total),resto=EQ.personas.filter(p=>!(p.sin_ver&&p.sin_ver.total));
-  const fila=p=>{const [k,t]=eqLibre(p.libre);const sub=p.ultimo?(p.ultimo.mio?'Tú: ':'')+p.ultimo.texto:t;
+  const fila=p=>{const [k,t]=eqLinea(p);const sub=p.ultimo?(p.ultimo.mio?'Tú: ':'')+p.ultimo.texto:t;
     return '<div class="crow eqr" data-eq-p="'+eqEsc(p.id)+'"><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc((p.nombre||'?')[0].toUpperCase())+'<i class="eqd '+k+'"></i></div><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc(sub)+'</small></div><div class="eqns">'+eqNums(p.sin_ver)+'</div></div>'};
   l.innerHTML=(nuevos.length?'<p class="sec">Con algo nuevo</p>'+nuevos.map(fila).join(''):'')+'<p class="sec">'+(nuevos.length?'Todos':'Tu equipo')+'</p>'+resto.map(fila).join('');
 }
@@ -5083,7 +5090,7 @@ async function eqAbrir(id){
 }
 function eqPintarChat(){
   const V=$('#v-eq'),p=EQ.personas.find(x=>x.id===EQ.con);if(!V||!p)return;
-  const [k,t]=eqLibre(p.libre);let dia='';
+  const [k,t]=eqLinea(p);let dia='';
   const hilo=EQ.msgs.map(m=>{const d=eqDia(m.created_at),s=d!==dia?'<div class="eqdia">'+eqEsc(d)+'</div>':'';dia=d;return s+eqMsg(m)}).join('')||'<div class="eqdia">Todavía no se han escrito. Empieza tú.</div>';
   const f=new Date(Date.now()+36e5);f.setMinutes(0,0,0);const fv=new Date(f.getTime()-f.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   V.innerHTML='<div class="eqcab"><button type="button" class="bk" data-eq-lista>‹</button><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc((p.nombre||'?')[0].toUpperCase())+'<i class="eqd '+k+'"></i></div><div><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc(t)+'</small></div></div>'
