@@ -679,6 +679,23 @@ body.consent #consent{display:block}
 .eqcuando{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut);margin-bottom:6px}.eqcuando input,.eqcuando select{border:1px solid var(--line);border-radius:9px;padding:6px;font:inherit;font-size:14px}
 .eqfila{display:flex;gap:8px;align-items:flex-end}.eqfila textarea{flex:1;border:1.5px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit;font-size:16px;resize:none}
 #eq-env{flex:none;width:42px;height:42px;border-radius:50%;background:var(--blue);color:#fff;font-size:17px}
+/* 12-dic · «Equipo»: la gestión del equipo para quien supervisa (ver el bloque MEQ, abajo) */
+#tab-eq,#tab-msj{display:none}body.eq-ve #tab-eq{display:flex}
+body.eq-solo #tab-msj{display:flex}body.eq-solo #tab-ges,body.eq-solo #tab-bus,body.eq-solo #eqb,body.eq-solo #v-eq>.bk{display:none!important}
+body.eq-ve:not(.eq-solo) nav{gap:4px;padding-left:6px;padding-right:6px}body.eq-ve:not(.eq-solo) nav .tab{font-size:10px;letter-spacing:-.02em;min-width:0}
+#v-mieq h2.t{margin:0 4px 2px;font-size:22px;letter-spacing:-.02em}#v-mieq .bk{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:700;font-size:14px;margin:0 4px 6px;padding:8px 0}
+.mqs{margin:0 4px 10px;color:var(--mut);font-size:12.5px;min-height:17px}
+#mq-cta{display:block;width:calc(100% - 8px);margin:6px 4px 10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
+.mqc{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:13px 14px;margin:0 4px 10px}.mqc h3{margin:0 0 4px;font-size:15px}
+.mqc.hoy{background:#fffbeb;border-color:#fde68a}.mqc.hoy b{display:block;font-size:17px}.mqc.hoy span{color:var(--mut);font-size:13px}
+.mqn{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}.mqn b{display:block;font-size:22px;color:var(--blue);font-variant-numeric:tabular-nums}.mqn b.r{color:#b91c1c}.mqn span{display:block;font-size:11px;line-height:1.25;color:var(--mut)}
+.mqf{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);background:none;font:inherit}.mqc h3+.mqf,.mqc h3+div>.mqf:first-child{border-top:0}
+.mqf .bd{flex:1;min-width:0}.mqf b{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.mqf small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:1px}.mqf .av{position:relative;flex:none}
+.mqf em{flex:none;font-style:normal;font-weight:800;font-size:13px}.mqf em.r{color:#b91c1c}.mqf em.v{color:#15803d}
+.mqp{flex:none;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13px;background:var(--blue-soft);color:var(--blue);border:1px solid #bfdbfe}
+.mqa{display:flex;gap:8px}.mqa button{flex:1;border-radius:12px;padding:12px 4px;font-weight:800;font-size:13.5px;background:var(--blue-soft);color:var(--blue);border:1px solid #bfdbfe}.mqa button.p{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mqb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;margin:8px 0}.mqb div{text-align:center;font-size:11px;color:var(--mut)}.mqb div>b{display:block;font-size:11.5px;color:var(--ink)}.mqb i{display:block;background:var(--blue);border-radius:5px 5px 2px 2px;margin:2px 0 3px}.mqb i.c{background:var(--line)}
+.mqg{height:5px;border-radius:9px;background:#dbeafe;overflow:hidden;margin-top:6px}.mqg i{display:block;height:100%;background:var(--blue)}
 /* contactos */
 #acct-pop #acct-ctc{background:var(--blue-soft);color:var(--blue);margin-bottom:8px}
 #v-ctc .bk{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:700;font-size:14px;margin:0 4px 6px;padding:6px 0}
@@ -1152,14 +1169,17 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   <section class="view" id="v-emp"></section>
   <section class="view" id="v-ctc"></section>
   <section class="view" id="v-eq"></section>
+  <section class="view" id="v-mieq"></section>
 </main>
 
 <nav>
+  <button class="tab" data-v="mieq" id="tab-eq" type="button"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.2 3.2 0 0 1 0 6.2M18 14.6a6.3 6.3 0 0 1 3.5 5.4"/></svg>Equipo</button>
   <button class="tab act" data-v="board"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Tablero</button>
   <button class="tab" data-v="agenda"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario<i id="cal-n" class="tn"></i></button>
   <button id="fab" aria-label="Nuevo pendiente"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="tab" data-v="asg" id="tab-ges"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg>Gestión<i id="ges-n"></i></button>
   <button class="tab" id="tab-bus" type="button" data-v="emp" aria-label="Empresas"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg>Empresas<i id="bus-n" class="tn"></i></button>
+  <button class="tab" data-v="eq" id="tab-msj" type="button"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensajes<i id="msj-n" class="tn"></i></button>
 </nav>
 
 <div id="scrim"></div>
@@ -1854,6 +1874,8 @@ $$('nav .tab').forEach(b=>b.onclick=()=>{
   // 2026-11-11 · «Gestión» es una pestaña más: al entrar se pinta y se trae lo último. Las burbujas son del tablero.
   if(b.dataset.v==='asg'){paintAsg();asgLoad(true)}
   if(b.dataset.v==='emp'){empPaint();negLoad();busLoad()}   // 19-nov · Empresas: buscador, Negocios y Esperando
+  if(b.dataset.v==='mieq')showMeq();   // 12-dic · Equipo y, para quien sólo supervisa, Mensajes
+  if(b.dataset.v==='eq'){EQ.vuelve=false;EQ.con=null;eqPill();eqLista()}
   if(b.dataset.v!=='board')bubCierra();
 });
 
@@ -3060,7 +3082,7 @@ function atlasKeep(){
 function atlasStart(){
   if(atlasLink&&sess&&atlasLink.uid!==sess.uid){atlasLink=null;lsSet('midia.atlas',null);lsSet('midia.atlas.cache',null)}
   ATLAS=atlasLink?lsGet('midia.atlas.cache',[]).map(atlasMap):[];
-  eqDeCache();
+  eqDeCache();meqStart();
   if(atlasLink)atlasLoad(true);else atlasRestaurar();
   // 13-nov · Si quedó una gestión a medias (la app se cerró antes de guardar), se avisa al volver.
   const bor=lsGet('midia.ws.borrador',null);   // con la clave escrita: atlasStart puede correr antes de que exista WS_BOR
@@ -3095,7 +3117,7 @@ async function atlasLoad(force){
   try{
     const j=await atlasCall({operacion:'listar'});
     if(j.status===401&&/Atlas/.test(j.error||'')){atlasLink=null;lsSet('midia.atlas',null);atlasSet([]);toast('La conexión con Atlas ya no está activa');}   // 12-nov · el 401 de la sesión de Mi día dice «Mi día», no «Atlas»: ese no corta
-    else if(j.ok&&Array.isArray(j.eventos)){atlasAt=Date.now();atlasSet(j.eventos);escalate();syncSoon();ocuSoon();if(j.aviso)toast(j.aviso)}
+    else if(j.ok&&Array.isArray(j.eventos)){atlasAt=Date.now();meqRol(j);atlasSet(j.eventos);escalate();syncSoon();ocuSoon();if(j.aviso)toast(j.aviso)}
     else if(force&&j.error)toast('Atlas: '+j.error);
     if(!drag&&!document.body.classList.contains('sheet')&&!document.body.classList.contains('asheet'))render();
   }catch(e){if(force)toast('No hubo conexión con Atlas; se muestra lo último que se trajo')}
@@ -3103,7 +3125,7 @@ async function atlasLoad(force){
   sugLoad(force);   // 2026-11-11 · «Atlas te sugiere» va al ritmo de los pendientes
 }
 function atlasOlvidar(){
-  eqOlvidar();
+  eqOlvidar();meqOlvidar();
   atlasLink=null;lsSet('midia.atlas',null);lsSet('midia.atlas.cache',null);atlasSet([]);ocuFirma='';lsSet('midia.atlas.ocu',null);tarFirma='';lsSet('midia.atlas.tar',null);
 }
 async function atlasOff(quiet){
@@ -3385,7 +3407,7 @@ $('#a-emp').onclick=()=>{const p=aCur;if(!p||!p.cid)return;closeAtlas();wsOpen(p
 let SUG=lsGet('midia.atlas.sug',null),sugAt=0,sugBusy=false,sugErr='';
 const sugMia=()=>SUG&&sess&&atlasLink&&SUG.uid===sess.uid?SUG:null;
 async function sugLoad(force){
-  if(!atlasLink||!sess||sugBusy)return;
+  if(!atlasLink||!sess||sugBusy||eqSolo())return;   // 12-dic · quien sólo supervisa no tiene hoja: Atlas responde 403
   if(!force&&Date.now()-sugAt<120000)return;
   sugBusy=true;
   try{
@@ -3483,7 +3505,7 @@ function haceCuanto(f){
 }
 function busBadge(){empBadge()}
 async function busLoad(force){
-  if(!atlasLink||!sess)return;
+  if(!atlasLink||!sess||eqSolo())return;
   if(!force&&Date.now()-busAt<120000)return;
   try{
     const j=await atlasCall({operacion:'buscar'});
@@ -3587,7 +3609,7 @@ const NEG_ETAPAS=[['Prospecto','🌱 Prospecto'],['Calificado','✅ Calificado']
 const NEG_NOMBRE=e=>e==='Cerrado'?'Ganado':e;
 function negPlata(v){const n=Number(v)||0;if(n>=1e6)return '$'+(Math.round(n/1e5)/10).toString().replace('.',',')+' M';if(n>=1e3)return '$'+Math.round(n/1e3)+' mil';return '$'+n}
 async function negLoad(force){
-  if(!atlasLink||!sess||negBusy)return;
+  if(!atlasLink||!sess||negBusy||eqSolo())return;
   if(!force&&NEG&&Date.now()-negAt<120000)return;
   negBusy=true;
   try{const j=await atlasCall({operacion:'negocios'});if(j.ok&&Array.isArray(j.negocios)){NEG=j.negocios;NEG_G=Array.isArray(j.ganados)?j.ganados:[];negAt=Date.now();negErr=''}else negErr=j.error||'Atlas no respondió.'}
@@ -5034,7 +5056,7 @@ const eqDia=iso=>new Date(iso).toLocaleDateString('es-CO',{weekday:'short',day:'
 async function eqCall(que,extra){
   // Lo que sólo lee tiene tope de 12 s y un segundo intento (en el iPhone, al volver de segundo plano, una petición puede quedar
   // colgada). Enviar y responder NO se repiten solos: podrían llegar dos veces.
-  const lee=que==='directorio'||que==='pendientes'||que==='conversacion';
+  const lee=que==='directorio'||que==='pendientes'||que==='conversacion'||que==='equipo';
   for(let n=0;;n++){
     const ac=lee&&window.AbortController?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),12000):0;
     let j=null,err=null;
@@ -5060,6 +5082,7 @@ function eqBoton(){   // 11-dic · el botón 💬 de la cabecera: visible si Mi 
   b.classList.toggle('ver',!!atlasLink);
   const i=b.querySelector('i'),n=atlasLink?(EQ.total||0):0;
   i.textContent=n>9?'9+':String(n);i.classList.toggle('n',n>0);
+  const m=$('#msj-n');if(m){m.textContent=i.textContent;m.classList.toggle('on',n>0)}
 }
 async function eqPend(force){
   eqBoton();
@@ -5088,7 +5111,8 @@ function eqPill(){
 function showEq(con){
   $$('nav .tab').forEach(x=>x.classList.remove('act'));
   $$('.view').forEach(v=>v.classList.toggle('act',v.id==='v-eq'));
-  scrollTo(0,0);EQ.con=con||null;eqPill();eqLista(con);
+  if(eqSolo())$('#tab-msj').classList.add('act');
+  scrollTo(0,0);EQ.con=con||null;EQ.vuelve=false;eqPill();eqLista(con);
 }
 async function eqLista(abrir){
   const V=$('#v-eq');if(!V)return;
@@ -5180,7 +5204,7 @@ document.addEventListener('click',e=>{
   const x=t.closest('[data-eq-cerrar]');if(x){lsSet('midia.eq.cerrada',x.dataset.eqCerrar);eqPill();return}
   if(t.closest('[data-eq-abrir]')){showEq();return}
   const p=t.closest('[data-eq-p]');if(p){eqAbrir(p.dataset.eqP);return}
-  if(t.closest('[data-eq-lista]')){EQ.con=null;eqLista();return}
+  if(t.closest('[data-eq-lista]')){EQ.con=null;if(EQ.vuelve){EQ.vuelve=false;const per=MEQ.per;$('#tab-eq').click();MEQ.per=per;meqPaint();return}eqLista();return}   // 12-dic · desde Equipo, el ‹ vuelve a Equipo
   if(t.closest('[data-eq-otra]')){if(EQ.con)eqAbrir(EQ.con);return}
   const tp=t.closest('[data-eq-tipo]');if(tp){const tx=($('#eq-t')||{}).value||'';EQ.tipo=tp.dataset.eqTipo;eqPintarChat();const n=$('#eq-t');if(n){n.value=tx;n.focus()}return}
   if(t.closest('#eq-env')){eqEnviar();return}
@@ -5191,6 +5215,141 @@ setTimeout(()=>eqPend(true),3000);
 setInterval(()=>{eqPend();const V=$('#v-eq');if(V&&V.classList.contains('act')&&EQ.con&&EQ.tipo==='mensaje'&&!EQ.busy&&!(($('#eq-t')||{}).value))eqAbrir(EQ.con)},120000);
 setInterval(()=>{if(sess&&!document.hidden)asgLoad()},60000);
 window.addEventListener('pagehide',()=>{cloudSync()});
+
+/* ---------- Equipo (2026-12-12) ----------
+   Fabián: darle Mi día a quien supervisa, «y que por lógica yo deberé tener». Maqueta mi_equipo_midia/maqueta_mi_equipo.html
+   («Hazlo»). El celular sirve para mirar y actuar rápido; el río completo se queda en Atlas. El servidor decide quién lo ve y
+   manda cifras, nombres y el nombre de la empresa, nunca un teléfono ni un correo (atlas-web/netlify/lib/midia-equipo.js).
+   · atlasLink.equipo: 'cuenta' (su cuenta) · 'cuentas' (todas, con selector) · null (no existe para esa persona).
+   · atlasLink.solo: sólo supervisa. Abre en Equipo, tiene Mensajes y no tiene Gestión ni Empresas: Atlas no se las da. */
+const MEQ_CACHE='midia.mieq.cache';
+const MEQ={d:null,at:0,busy:false,err:'',cta:'',per:'',todo:false,entro:false};
+const eqSolo=()=>!!(atlasLink&&atlasLink.solo);
+function meqClases(){document.body.classList.toggle('eq-ve',!!(atlasLink&&atlasLink.equipo));document.body.classList.toggle('eq-solo',eqSolo())}
+// Lo que dice Atlas en cada «listar». Sin la clave `equipo` (Atlas no pudo saberlo, o es una versión anterior) queda lo último que se supo.
+function meqRol(j){
+  if(!atlasLink||j.equipo===undefined)return;
+  const e=j.equipo||null,s=!!j.solo_mira;
+  if(atlasLink.equipo!==e||!!atlasLink.solo!==s){
+    if(atlasLink.equipo!==e){MEQ.d=null;MEQ.at=0;lsSet(MEQ_CACHE,null)}   // cambió lo que puede ver: la copia es de antes
+    atlasLink.equipo=e;atlasLink.solo=s;lsSet('midia.atlas',atlasLink);
+    if(e&&meqVisible())meqLoad(true);
+    const a=$('.view.act');
+    if(a&&((!e&&a.id==='v-mieq')||(s&&(a.id==='v-asg'||a.id==='v-emp'))))$('nav .tab[data-v=board]').click();
+  }
+  meqClases();meqEntrar();
+}
+// Quien sólo supervisa abre en Equipo, una vez por apertura, y nunca si ya está en otra cosa.
+function meqEntrar(){
+  if(!eqSolo()||MEQ.entro||!sess)return;
+  MEQ.entro=true;
+  if($('#v-board').classList.contains('act')&&!openPend&&!document.body.classList.contains('sheet')&&!document.body.classList.contains('asheet'))$('#tab-eq').click();
+}
+function meqStart(){
+  const c=lsGet(MEQ_CACHE,null);
+  if(atlasLink&&sess&&c&&c.uid===sess.uid){MEQ.d=c.d;MEQ.at=c.at}else if(c)lsSet(MEQ_CACHE,null);
+  meqClases();meqEntrar();
+}
+function meqOlvidar(){lsSet(MEQ_CACHE,null);Object.assign(MEQ,{d:null,at:0,err:'',cta:'',per:'',todo:false,entro:false});document.body.classList.remove('eq-ve','eq-solo')}
+const meqVisible=()=>{const V=$('#v-mieq');return !!V&&V.classList.contains('act')};
+function showMeq(){MEQ.per='';MEQ.todo=false;meqPaint();meqLoad()}
+async function meqLoad(force){
+  if(!atlasLink||!atlasLink.equipo||!sess||MEQ.busy)return;
+  if(!force&&MEQ.d&&!MEQ.err&&Date.now()-MEQ.at<110000)return;
+  MEQ.busy=true;MEQ.err='';meqPaint();
+  // Quién está en línea y a quién se le puede escribir: la misma lista de Mensajes. Va aparte para no demorar las cifras.
+  eqCall('directorio').then(j=>{EQ.personas=j.personas||[];EQ.total=j.total||0;eqGuardar();eqBoton();meqPaint()}).catch(e=>console.warn('equipo de Atlas: no se leyó quién está en línea',e.message));
+  const uid=sess.uid;
+  try{const j=await eqCall('equipo');if(!sess||sess.uid!==uid||!atlasLink)return;MEQ.d=j;MEQ.at=Date.now();lsSet(MEQ_CACHE,{uid,at:MEQ.at,d:j})}
+  catch(e){MEQ.err=e.message}
+  finally{MEQ.busy=false;meqPaint()}
+}
+const mqN=(n,u,v)=>n+' '+(n===1?u:v);
+const mqIni=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+function mqCuando(iso){
+  if(!iso)return 'sin gestiones en dos semanas';
+  const d=new Date(iso),h=new Date(),k=Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return k<=0?'última '+eqHora(iso):k===1?'última ayer':'última hace '+k+' días';
+}
+const mqHace=n=>n===1?'desde ayer':'hace '+n+' días';
+const mqEstado=v=>v==null?'<em>—</em>':v?'<em class="r">'+v+' venc.</em>':'<em class="v">al día</em>';
+const mqPuede=id=>!!id&&id!==(MEQ.d||{}).yo&&(!EQ.personas.length||EQ.personas.some(p=>p.id===id));
+// «Preguntar» de la lista visible: el texto se busca aquí al tocar, no viaja dentro del HTML.
+let mqDec=[];
+function meqPaint(){
+  const V=$('#v-mieq');if(!V||!meqVisible())return;
+  const d=MEQ.d,y=scrollY;
+  const pie=MEQ.err?eqFallo(MEQ.err,'data-mq-otra'):'<p class="mqs" aria-live="polite">'+(MEQ.busy?'Actualizando…':MEQ.at?'Actualizado a las '+eqHora(MEQ.at):'')+'</p>';
+  if(!d){V.innerHTML='<h2 class="t">Mi equipo</h2>'+(MEQ.err?pie:'<p class="empty">Cargando la gestión del equipo…</p>');return}
+  const C=d.cuentas||[],varias=d.modo==='cuentas';
+  if(MEQ.cta&&!C.some(c=>c.id===MEQ.cta))MEQ.cta='';
+  if(MEQ.per){
+    for(const c of C){const p=c.personas.find(x=>x.id===MEQ.per);if(p){V.innerHTML=meqPersona(p,varias?c.nombre:'')+pie;scrollTo(0,y);return}}
+    MEQ.per='';
+  }
+  const uno=varias?C.find(c=>c.id===MEQ.cta):C[0];
+  V.innerHTML='<h2 class="t">Mi equipo</h2>'+(varias?'<select id="mq-cta" aria-label="Cuenta"><option value="">Todas las cuentas</option>'+C.map(c=>'<option value="'+eqEsc(c.id)+'"'+(c.id===MEQ.cta?' selected':'')+'>'+eqEsc(c.nombre)+'</option>').join('')+'</select>':'')
+    +pie+(uno?meqCuenta(uno):C.length?meqTodas(C):'<p class="empty">Todavía no hay nadie en el equipo.</p>');
+  scrollTo(0,y);
+}
+function mqHoy(hoy,antes,semana){
+  const f=new Date(),dia=f.toLocaleDateString('es-CO',{weekday:'long'}),fin=f.getDay()===0||f.getDay()===6;
+  const cmp='A esta hora, el '+dia+' pasado '+(antes===1?'iba 1':'iban '+antes)+'.';
+  return '<div class="mqc hoy"><b>'+(hoy?'Hoy '+(hoy===1?'va 1 gestión':'van '+hoy+' gestiones'):'Hoy no hay gestiones todavía')+'</b><span>'+(fin&&!hoy&&!antes?'Es '+dia+'. ':cmp+' ')+'En los últimos 7 días: '+semana+'.</span></div>';
+}
+const mqCifras=c=>'<div class="mqc mqn">'+[[c.hoy,'gestiones hoy'],[c.respondieron,'respondieron (7 días)'],[c.vencidos,'vencidos',c.vencidos>0],[c.negociacion,'en negociación']].map(x=>'<div><b'+(x[2]?' class="r"':'')+'>'+(x[0]==null?'—':x[0])+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
+function mqDecidir(L){
+  mqDec=L;if(!L.length)return '<div class="mqc"><h3>Para decidir</h3><small style="color:var(--mut)">Nada urgente: nadie acumula vencidos ni bajó a la mitad.</small></div>';
+  return '<div class="mqc"><h3>Para decidir</h3>'+L.map((x,i)=>'<div class="mqf"><div class="bd"><b>'+eqEsc(x.titulo)+'</b><small>'+eqEsc((x.cuenta?x.cuenta+' · ':'')+x.texto)+'</small></div>'+(x.mensaje&&mqPuede(x.persona)?'<button type="button" class="mqp" data-mq-preg="'+i+'">'+(x.tono==='verde'?'Escribirle':'Preguntar')+'</button>':'')+'</div>').join('')+'</div>';
+}
+function meqCuenta(c){
+  const pres={};EQ.personas.forEach(p=>{if(p.presencia)pres[p.id]=eqLinea(p)[0]});
+  return mqHoy(c.hoy,c.hace7,c.semana)+mqCifras(c)+mqDecidir(c.decidir)
+    +'<div class="mqc"><h3>Cada persona, hoy</h3>'+(c.personas.length?c.personas.map(p=>'<button type="button" class="mqf" data-mq-per="'+eqEsc(p.id)+'"><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc(mqIni(p.nombre))+(pres[p.id]?'<i class="eqd '+pres[p.id]+'"></i>':'')+'</div><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+mqN(p.hoy,'gestión','gestiones')+' · '+mqCuando(p.ultima)+'</small></div>'+mqEstado(p.vencidos)+'</button>').join(''):'<small>Todavía no hay nadie en el equipo.</small>')+'</div>';
+}
+function meqTodas(C){
+  const s=k=>C.some(c=>c[k]==null)?null:C.reduce((a,c)=>a+c[k],0),max=Math.max(1,...C.map(c=>c.semana));
+  // Lo más urgente de todas: primero lo rojo, luego lo quieto. Lo bueno se ve al entrar a cada cuenta.
+  const dec=['rojo','ambar'].flatMap(t=>C.flatMap(c=>c.decidir.filter(x=>x.tono===t).map(x=>Object.assign({cuenta:c.nombre},x)))).slice(0,5);
+  return mqHoy(s('hoy'),s('hace7'),s('semana'))+mqCifras({hoy:s('hoy'),respondieron:s('respondieron'),vencidos:s('vencidos'),negociacion:s('negociacion')})
+    +'<div class="mqc"><h3>Cuentas, últimos 7 días</h3>'+C.map(c=>'<button type="button" class="mqf" data-mq-cta="'+eqEsc(c.id)+'"><div class="bd"><b>'+eqEsc(c.nombre)+'</b><small>'+mqN(c.personas.length,'persona','personas')+' · '+mqN(c.semana,'gestión','gestiones')+' ('+c.hoy+' hoy) · '+mqCuando(c.ultima)+'</small><div class="mqg"><i style="width:'+Math.round(100*c.semana/max)+'%"></i></div></div>'+mqEstado(c.vencidos)+'</button>').join('')+'</div>'
+    +mqDecidir(dec);
+}
+function meqPersona(p,cuenta){
+  const max=Math.max(1,...p.dias.map(x=>x.n)),D=['dom','lun','mar','mié','jue','vie','sáb'],e=EQ.personas.find(x=>x.id===p.id),v=MEQ.todo?p.vencidas:p.vencidas.slice(0,3);
+  const fila=(a,b)=>'<div class="mqf"><div class="bd"><b>'+eqEsc(a)+'</b><small>'+eqEsc(b)+'</small></div></div>';
+  return '<button type="button" class="bk" data-mq-volver>‹ Mi equipo</button><h2 class="t">'+eqEsc(p.nombre)+'</h2><p class="mqs">'+eqEsc([cuenta,e&&e.presencia?eqLinea(e)[1]:'',mqCuando(p.ultima).replace('última','última gestión')].filter(Boolean).join(' · '))+'</p>'
+    +(mqPuede(p.id)?'<div class="mqc mqa"><button type="button" class="p" data-mq-esc="mensaje">💬 Escribir</button><button type="button" data-mq-esc="tarea">📌 Tarea</button><button type="button" data-mq-esc="reunion">📅 Reunión</button></div>':'')
+    +'<div class="mqc"><h3>Sus últimos 7 días</h3><div class="mqb">'+p.dias.map((x,i)=>'<div><b>'+x.n+'</b><i'+(x.n?'':' class="c"')+' style="height:'+(x.n?Math.max(5,Math.round(52*x.n/max)):3)+'px"></i>'+(i===6?'hoy':D[x.dia])+'</div>').join('')+'</div><small style="color:var(--mut)">'+mqN(p.semana,'gestión','gestiones')+' en 7 días · '+p.antes+' en los 7 anteriores</small></div>'
+    +'<div class="mqc"><h3>Vencidos'+(p.vencidos?' · '+p.vencidos:'')+'</h3>'+(p.vencidos==null?'<small>No se pudo leer su agenda.</small>':!p.vencidos?'<small style="color:var(--mut)">Está al día.</small>':v.map(x=>fila(x.empresa||x.tipo,(x.empresa?x.tipo+' · ':'')+mqHace(x.dias))).join('')
+      +(p.vencidas.length>v.length?'<button type="button" class="bk" data-mq-todo>Ver '+(p.vencidos>p.vencidas.length?'los '+p.vencidas.length+' más viejos':'los '+p.vencidos)+'</button>':p.vencidos>v.length?'<small style="color:var(--mut)">Son los '+v.length+' más viejos; los demás, en Atlas.</small>':''))+'</div>'
+    +'<div class="mqc"><h3>Sus negocios'+(p.total_negocios?' · '+p.total_negocios:'')+'</h3>'+(p.negocios==null?'<small>No se pudo leer su pipeline.</small>':!p.negocios.length?'<small style="color:var(--mut)">Nada calificado ni en negociación.</small>':p.negocios.map(n=>fila(n.empresa,n.etapa+(n.dias==null?'':n.dias?' · '+mqN(n.dias,'día','días')+' sin gestión':' · gestionado hoy'))).join(''))+'</div>';
+}
+// Abre el chat con el texto puesto y SIN enviar: quien supervisa lo lee, lo cambia y lo manda.
+async function meqEscribir(id,tipo,texto){
+  if(!EQ.personas.some(p=>p.id===id)){
+    try{const j=await eqCall('directorio');EQ.personas=j.personas||[];eqGuardar()}catch(e){toast(e.message);return}
+    if(!EQ.personas.some(p=>p.id===id)){toast('Esa persona no está en tus mensajes de Atlas.');return}
+  }
+  $$('nav .tab').forEach(x=>x.classList.remove('act'));
+  $$('.view').forEach(v=>v.classList.toggle('act',v.id==='v-eq'));scrollTo(0,0);
+  eqAbrir(id);EQ.vuelve=true;EQ.tipo=tipo||'mensaje';eqPintarChat();
+  const t=$('#eq-t');if(t&&texto){t.value=texto;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight+4)+'px'}
+}
+document.addEventListener('click',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const x=s=>t.closest(s);let b;
+  if(x('[data-mq-otra]')){meqLoad(true);return}
+  if((b=x('[data-mq-preg]'))){const q=mqDec[+b.dataset.mqPreg];if(q)meqEscribir(q.persona,'mensaje',q.mensaje);return}
+  if((b=x('[data-mq-per]'))){MEQ.per=b.dataset.mqPer;MEQ.todo=false;meqPaint();scrollTo(0,0);return}
+  if((b=x('[data-mq-cta]'))){MEQ.cta=b.dataset.mqCta;meqPaint();scrollTo(0,0);return}
+  if((b=x('[data-mq-esc]'))){meqEscribir(MEQ.per,b.dataset.mqEsc);return}
+  if(x('[data-mq-volver]')){MEQ.per='';meqPaint();scrollTo(0,0);return}
+  if(x('[data-mq-todo]')){MEQ.todo=true;meqPaint()}
+});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='mq-cta'){MEQ.cta=e.target.value;meqPaint();scrollTo(0,0)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&meqVisible())meqLoad()});
+setInterval(()=>{if(!document.hidden&&meqVisible()&&document.activeElement!==$('#mq-cta'))meqLoad()},120000);
 
 /* ---------- actualización de la app ---------- */
 // El iPhone deja la app instalada «congelada» y no vuelve a descargarla sola. Aquí se compara
@@ -5219,7 +5378,7 @@ async function checkUpdate(){
 setInterval(()=>{if(!document.hidden)checkUpdate()},20*6e4);
 async function refreshAll(){
   toast('Actualizando…');
-  await cloudSync();await atlasLoad(true);await asgLoad(true);
+  await cloudSync();await atlasLoad(true);await asgLoad(true);if(meqVisible())await meqLoad(true);
   if(!(await checkUpdate()))toast(Object.keys(outbox).length?'Sin conexión: tus cambios se suben cuando vuelva':'Todo al día y guardado en tu cuenta');
 }
 $('#acct-upd').onclick=()=>{$('#acct-pop').classList.remove('show');refreshAll()};
