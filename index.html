@@ -757,6 +757,18 @@ body.csheet #c-form{transform:none}
 .prow .ok{flex:none;color:#15803d;font-weight:800;font-size:13.5px}
 .prow .no{flex:none;color:var(--q1);font-weight:700;font-size:12.5px;max-width:120px;text-align:right}
 #perm .fin{display:block;width:100%;margin-top:14px;padding:14px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700}
+#wdg{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(20,32,51,.45);padding:16px}
+#wdg.show{display:flex}
+#wdg .box{background:var(--card);border-radius:22px;max-width:420px;width:100%;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:92vh;overflow:auto}
+#wdg h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+#wdg .intro{margin:0 0 10px;color:var(--mut);font-size:13.5px}
+#wdg ol{margin:8px 0 4px;padding-left:20px;font-size:13.5px;line-height:1.45}
+#wdg #wdg-st{font-weight:700;font-size:13.5px;margin:6px 0 10px}
+#wdg .fin{display:block;width:100%;margin-top:8px;padding:13px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700}
+#wdg .sec{display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;background:var(--blue-soft);color:var(--blue);font-weight:700}
+#wdg .luego{display:block;width:100%;margin-top:6px;padding:10px;color:var(--mut);font-weight:600;font-size:13.5px}
+#wdg #wdg-off{color:var(--q1)}
+#acct-pop #acct-wdg{background:var(--blue-soft);color:var(--blue);margin-bottom:8px}
 #perm .luego{display:block;width:100%;margin-top:6px;padding:10px;color:var(--mut);font-weight:600;font-size:13.5px}
 #acct-pop #acct-perm{background:var(--q4b);color:var(--ink);margin-bottom:8px}
 /* lo que enviaste, en el calendario */
@@ -1130,7 +1142,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p>
   </form>
 </div>
-<div id="acct-pop"><div class="pf"><button type="button" id="pf-pic" aria-label="Cambiar foto de perfil"></button><div><small>Tu cuenta</small><b id="acct-mail"></b></div></div><div class="pfb"><button type="button" id="pf-set">Agregar foto</button><button type="button" id="pf-del">Quitar</button></div><input type="file" id="pf-file" accept="image/*" hidden><small>Tu nombre (lo ven a quienes les asignas tareas)</small><input id="pf-name" maxlength="40" autocomplete="name" placeholder="Cómo te llamas"><button type="button" id="acct-ctc">Contactos</button><button type="button" id="acct-asg">Tareas que asigné</button><div id="atl-box"></div><p id="cloud"></p><button type="button" id="acct-perm">Permisos de este dispositivo</button><button type="button" id="acct-upd">Buscar actualización</button><button type="button" id="acct-out">Cerrar sesión</button><p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p></div>
+<div id="acct-pop"><div class="pf"><button type="button" id="pf-pic" aria-label="Cambiar foto de perfil"></button><div><small>Tu cuenta</small><b id="acct-mail"></b></div></div><div class="pfb"><button type="button" id="pf-set">Agregar foto</button><button type="button" id="pf-del">Quitar</button></div><input type="file" id="pf-file" accept="image/*" hidden><small>Tu nombre (lo ven a quienes les asignas tareas)</small><input id="pf-name" maxlength="40" autocomplete="name" placeholder="Cómo te llamas"><button type="button" id="acct-ctc">Contactos</button><button type="button" id="acct-asg">Tareas que asigné</button><button type="button" id="acct-wdg">📱 Widget del iPhone</button><div id="atl-box"></div><p id="cloud"></p><button type="button" id="acct-perm">Permisos de este dispositivo</button><button type="button" id="acct-upd">Buscar actualización</button><button type="button" id="acct-out">Cerrar sesión</button><p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p></div>
 <div id="consent" role="dialog" aria-modal="true" aria-labelledby="c-tit"><div class="cbox">
   <h2 id="c-tit">Antes de seguir</h2>
   <p>Para guardar tus pendientes y enviarte avisos, Mi día necesita tu autorización para tratar tus datos, como lo pide la ley colombiana de protección de datos (Ley 1581 de 2012).</p>
@@ -1271,6 +1283,16 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   <div id="perm-rows"></div>
   <button type="button" class="fin" id="perm-ok">Listo</button>
   <button type="button" class="luego" id="perm-no">Ahora no</button>
+</div></div>
+<div id="wdg" role="dialog" aria-modal="true" aria-labelledby="wdg-t"><div class="box">
+  <h3 id="wdg-t">📱 Widget del iPhone</h3>
+  <p class="intro">Lo próximo, tus pendientes de hoy y lo destacado, en la pantalla de inicio. Usa la app gratuita Scriptable. El widget sólo lee: títulos, horas y nombres de empresa; nunca teléfonos ni correos.</p>
+  <ol><li>Instala <b>Scriptable</b> desde la App Store.</li><li>Toca <b>Copiar el widget</b>, abre Scriptable, toca <b>+</b>, pega y ponle de nombre «Mi día».</li><li>Vuelve aquí y toca <b>Conectar y copiar llave</b>.</li><li>En Scriptable toca ▶ y pega la llave cuando la pida.</li><li>En la pantalla de inicio deja presionado, toca <b>+</b>, busca Scriptable, elige el tamaño y en «Script» escoge «Mi día».</li></ol>
+  <p id="wdg-st"></p>
+  <button type="button" class="sec" id="wdg-code">Copiar el widget</button>
+  <button type="button" class="fin" id="wdg-on">Conectar y copiar llave</button>
+  <button type="button" class="luego" id="wdg-off" hidden>Desconectar el widget</button>
+  <button type="button" class="luego" id="wdg-no">Cerrar</button>
 </div></div>
 <div id="pdock"><p>Pásale esta tarea a</p><div class="people"></div></div>
 <div id="psheet">
@@ -4977,6 +4999,47 @@ const setPhoto=url=>setPerfil({photo:url||null});
 $('#pf-name').addEventListener('change',e=>{setPerfil({nombre:e.target.value.replace(/\s+/g,' ').trim().slice(0,40)});toast('Nombre guardado')});
 $('#acct-asg').onclick=()=>{$('#acct-pop').classList.remove('show');showAsg()};
 $('#acct-ctc').onclick=()=>{$('#acct-pop').classList.remove('show');showCtc()};
+/* 16-dic · Widget del iPhone (Scriptable). La llave se crea y se revoca aquí; el servidor sólo guarda su huella. Crear
+   una nueva anula la anterior. El script se descarga de la misma app (widget/mi-dia-widget.js). */
+let wdgCodigo='';
+async function wdgCall(accion){
+  const tk=await token();if(!tk)throw new Error('Entra a tu cuenta de Mi día para conectar el widget.');
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({op:'widget_llave',accion})});
+  let j={};try{j=await r.json()}catch(e){j={ok:false,error:'Respuesta ilegible.'}}
+  if(!j.ok)throw new Error(j.error||'No se pudo completar.');return j;
+}
+const wdgFecha=v=>v?new Date(v).toLocaleString('es-CO',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+function wdgPintar(j){
+  const st=$('#wdg-st');
+  if(!j){st.textContent='';return}
+  st.textContent=j.conectado?('✓ Conectado desde el '+wdgFecha(j.creado)+(j.usado?' · última lectura '+wdgFecha(j.usado):' · aún no lo ha leído')):'Aún no está conectado.';
+  $('#wdg-on').textContent=j.conectado?'Crear llave nueva y copiarla':'Conectar y copiar llave';
+  $('#wdg-off').hidden=!j.conectado;
+}
+async function openWdg(){
+  $('#wdg').classList.add('show');wdgPintar(null);$('#wdg-st').textContent='Revisando…';
+  if(!wdgCodigo)fetch('widget/mi-dia-widget.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{wdgCodigo=t}).catch(()=>{});
+  try{wdgPintar(await wdgCall('estado'))}catch(e){$('#wdg-st').textContent=e.message}
+}
+async function wdgCopiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+$('#acct-wdg').onclick=()=>{$('#acct-pop').classList.remove('show');openWdg()};
+$('#wdg-no').onclick=()=>$('#wdg').classList.remove('show');
+$('#wdg-code').onclick=async()=>{
+  if(!wdgCodigo){$('#wdg-st').textContent='Todavía descargando el widget; toca otra vez en un momento.';return}
+  $('#wdg-st').textContent=(await wdgCopiar(wdgCodigo))?'✓ Widget copiado. Pégalo en Scriptable con +.':'No se pudo copiar; ábrelo en atlas.veltrion.com.co/midia/widget/mi-dia-widget.js';
+};
+$('#wdg-on').onclick=async()=>{
+  const b=$('#wdg-on');b.disabled=true;
+  try{const j=await wdgCall('crear');const ok=await wdgCopiar(j.llave);
+    $('#wdg-off').hidden=false;$('#wdg-on').textContent='Crear llave nueva y copiarla';
+    $('#wdg-st').textContent=ok?'✓ Llave copiada. Ahora en Scriptable toca ▶ y pégala. Si tenías otra, ya no sirve.':'Tu llave (cópiala ahora, no se vuelve a mostrar): '+j.llave}
+  catch(e){$('#wdg-st').textContent=e.message}
+  b.disabled=false;
+};
+$('#wdg-off').onclick=async()=>{
+  if(!await askText('¿Desconectar el widget?','El widget del iPhone deja de mostrar tus datos de inmediato. Puedes conectarlo de nuevo cuando quieras.','Desconectar',false,'Volver'))return;
+  try{await wdgCall('revocar');wdgPintar({conectado:false})}catch(e){$('#wdg-st').textContent=e.message}
+};
 async function pickPhoto(file){
   try{
     const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});

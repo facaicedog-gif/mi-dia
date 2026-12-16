@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Maqueta · widget Mi día</title>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;background:linear-gradient(160deg,#2b3a67,#0d1330);color:#fff;padding:28px;display:flex;flex-direction:column;gap:22px;align-items:flex-start}
+h1{font-size:18px;margin:0;font-weight:700}.cap{font-size:12px;opacity:.7;margin:6px 0 0}
+.row{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.w{background:linear-gradient(135deg,#0b1f5c,#1D4ED8);border-radius:22px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);box-sizing:border-box;display:flex;flex-direction:column}
+.med{width:338px;height:158px}.lar{width:338px;height:354px}.sma{width:158px;height:158px}
+.hd{display:flex;justify-content:space-between;align-items:center}.oro{color:#F5C451;font-weight:800;font-size:13px}
+.s{color:rgba(255,255,255,.72);font-size:11px;font-weight:600}.k{color:rgba(255,255,255,.5);font-size:9px;font-weight:800;letter-spacing:.04em;margin-bottom:2px}
+.big{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lar .big{font-size:18px}
+.hr{color:#F5C451;font-weight:600;font-size:12px}.lar .hr{font-size:14px}
+.pill{background:rgba(255,255,255,.12);border-radius:8px;padding:3px 7px;font-size:11px;font-weight:600;margin-top:3px;display:inline-block;white-space:nowrap}
+.it{font-size:12px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mas{font-size:11px;color:rgba(255,255,255,.5)}
+.cols{display:flex;gap:10px;margin-top:6px}.cols>div{min-width:0}.cols>div:first-child{width:150px;flex:none}
+.lock{width:338px;background:url() ,linear-gradient(180deg,#4b5d8f,#1c2547);border-radius:28px;padding:22px 18px;box-sizing:border-box;text-align:center}
+.clock{font-size:64px;font-weight:700;letter-spacing:-.02em;line-height:1}.date{font-size:16px;font-weight:600;opacity:.85;margin-bottom:4px}
+.acc{margin:14px auto 0;width:170px;text-align:left;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:14px;padding:7px 10px}
+.acc .a1{font-size:12px;font-weight:600}.acc .a2{font-size:14px;font-weight:800;line-height:1.15}
+.inl{font-size:14px;font-weight:600;opacity:.9}
+.nota{max-width:720px;font-size:12.5px;line-height:1.5;opacity:.8}
+</style></head><body>
+<h1>Widget «Mi día» · maqueta con Scriptable (datos de ejemplo)</h1>
+<div class="row">
+ <div><div class="w med">
+  <div class="hd"><span class="oro">Mi día</span><span class="s">4 para hacer ya</span></div>
+  <div class="cols">
+   <div><div class="k">LO PRÓXIMO</div><div class="big">📞 Tejelux S.A.S.</div><div class="hr">9:30 am</div><div class="pill">⏰ En 20 min: 📞 Tejelux</div></div>
+   <div><div class="k">HACER YA</div><div class="it">• Planeación Bogotá · ayer</div><div class="it">• 📞 Tejelux · 9:30 am</div><div class="it">• Gestionar Atlas · 11:00 am</div><div class="mas">y 1 más</div></div>
+  </div></div><p class="cap">Mediano</p></div>
+ <div><div class="w sma">
+  <span class="oro">Mi día</span><div style="height:6px"></div>
+  <div class="k">LO PRÓXIMO</div><div class="big" style="white-space:normal">📞 Tejelux S.A.S.</div><div class="hr">9:30 am</div>
+  <div style="flex:1"></div><div class="s">4 para hacer ya</div></div><p class="cap">Pequeño (de regalo)</p></div>
+</div>
+<div class="row">
+ <div><div class="w lar">
+  <div class="hd"><span class="oro">Mi día</span><span class="s">4 para hacer ya</span></div><div style="height:10px"></div>
+  <div class="k">LO PRÓXIMO</div><div class="big">📞 Tejelux S.A.S.</div><div class="hr">9:30 am</div><div style="height:10px"></div>
+  <div class="k">DESTACADO</div><div><span class="pill">⏰ En 20 min: 📞 Tejelux S.A.S.</span></div><div><span class="pill">⚠️ 1 vencido</span></div><div><span class="pill">📥 1 tarea asignada sin responder</span></div><div style="height:8px"></div>
+  <div class="k">HACER YA</div><div class="it">• Planeación Estratégica Bogotá · ayer</div><div class="it">• 📞 Tejelux S.A.S. · 9:30 am</div><div class="it">• Gestionar Atlas · 11:00 am</div><div class="it">• Revisar propuesta Telar</div>
+  <div style="flex:1"></div><div class="mas" style="font-size:10px">Te quedan 2 con hora hoy</div></div><p class="cap">Grande</p></div>
+ <div><div class="lock"><div class="date">miércoles, 16 de diciembre</div><div class="inl">📞 Tejelux S.A.S. · 9:30 am</div><div class="clock">9:10</div>
+  <div class="acc"><div class="a1">9:30 am</div><div class="a2">📞 Tejelux S.A.S.</div></div></div><p class="cap">Pantalla bloqueada: rectangular (bajo la hora) y en línea (sobre la hora). iOS los pinta en un solo color.</p></div>
+</div>
+<p class="nota">Tocar cualquier widget abre Mi día. iOS decide cuándo refrescarlo: más o menos cada 15 a 30 minutos. Lo de Atlas que no está en el futuro (atrasados) se actualiza cada vez que abres Mi día o cuando Atlas avisa un cambio. El widget nunca recibe teléfonos, correos ni nombres de contactos.</p>
+</body></html>
