@@ -420,6 +420,8 @@ html.dragging{overflow:hidden;overscroll-behavior:none}
 .drow input{width:100%;font-size:16px;font-weight:400;letter-spacing:0;text-transform:none;background:var(--q4b)}
 #f-rep{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--q4b);color:var(--ink);font:inherit;font-size:16px;padding:10px}
 #f-share{flex:none;padding:14px 16px;background:#e7f8ee;color:#128c4a}
+#f-gcal{display:block;width:100%;margin-top:14px;padding:12px;border-radius:14px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
+#sheet.varios #f-gcal{display:none!important}
 .rule{display:flex;align-items:center;gap:10px;background:var(--q4b);border-radius:14px;padding:10px 12px;margin-bottom:7px}
 .rule div{flex:1;min-width:0}
 .rule b{display:block;font-size:14px;overflow-wrap:anywhere}
@@ -1245,6 +1247,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <small id="atl-tnote"></small></div>
   <div id="as-box"><div class="lbl">Asignar a</div><div class="who" id="as-who"></div>
     <div id="as-more"><input id="as-mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Correo de la persona"><input id="as-nota" maxlength="300" autocomplete="off" placeholder="Nota para la persona (opcional)"></div><div id="as-hint"></div></div>
+  <button type="button" id="f-gcal">📅 Agendar en Google Calendar</button>
   <div class="acts"><button type="button" id="f-del">Eliminar</button><button type="button" id="f-share">WhatsApp</button><button type="submit" id="f-save">Guardar</button></div>
 </form>
 <div id="asheet">
@@ -2109,7 +2112,7 @@ function openSheet(t,pre,dias){baseCal=null;
     const [y,m,d]=selDay.split('-').map(Number);setDue(new Date(y,m-1,d,9,0));dateTouched=true;baseCal={a:selDay,b:'',dia:false};
   }
   $('#hint').textContent=pre?'Te enviaron este pendiente · revísalo y guarda':'';
-  $('#f-del').style.display=t?'':'none';$('#f-share').style.display=t?'':'none';
+  $('#f-del').style.display=t?'':'none';$('#f-share').style.display=t?'':'none';$('#f-gcal').style.display=t?'':'none';
   $('#rep-box').style.display=t?'none':'';
   topTouched=!!(t||pre);setTop(!!(t&&t.top));
   $('#f-wk').checked=false;dowSel=[];wkShow();
@@ -2241,7 +2244,7 @@ $('#sheet').addEventListener('submit',e=>{
   let end=getEnd(due);
   if(due&&end<=due){toast('La hora final debe ser después de la inicial');return}
   const ask=()=>{if('Notification'in window&&Notification.permission==='default')askPerm()};
-  if(asgWanted()&&!editing){sendAssign(title,due,end);return}
+  if(asgWanted()&&(!editing||asgEnEdicion(editing))){sendAssign(title,due,end);return}
   if(rep){
     if(!due){due=day0(now);due.setHours(9);end=new Date(due.getTime()+DEF*6e4)}
     const r={id:uid(),kind:'rule',title,q:pickQ,freq:rep,time:hm(due),dur:Math.round((end-due)/6e4),start:ymd(due<day0(now)?now:due),until:null,gen:''};
@@ -2315,6 +2318,26 @@ $('#f-del').onclick=async()=>{
 };
 // Enviar un pendiente por WhatsApp: el mensaje lleva un enlace que lo agrega al Mi día de quien lo recibe.
 $('#f-share').onclick=()=>{if(editing)shareWa(editing)};
+/* 2026-12-17 · «y agendarla en mi gmail». Abre Google Calendar con el evento ya lleno (título, hora, lugar) en la cuenta de Google
+   con la que estés en el navegador; tú le das Guardar allá. Sin permisos ni llaves: Mi día no entra a tu calendario.
+   Toma lo que está en pantalla, así sale con los cambios aunque no los hayas guardado. Sin hora, va como evento de todo el día. */
+function gcalUrl(t){
+  const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),dd=d=>ymd(d).replace(/-/g,'');
+  let fechas='';
+  if(t.due){
+    const a=new Date(t.due);
+    if(t.dia){const b=new Date(a);b.setDate(b.getDate()+1);fechas=dd(a)+'/'+dd(b)}
+    else fechas=z(a)+'/'+z(t.end?new Date(t.end):new Date(a.getTime()+DEF*6e4));
+  }else{const a=new Date(),b=new Date(a);b.setDate(b.getDate()+1);fechas=dd(a)+'/'+dd(b)}
+  const q=new URLSearchParams({action:'TEMPLATE',text:t.title,dates:fechas,details:'Desde Mi día'+(t.con&&t.con.length?' · con '+t.con.join(' y '):'')});
+  if(t.lu)q.set('location',t.lu);
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+}
+$('#f-gcal').onclick=()=>{
+  if(!editing)return;
+  const title=fT.value.trim()||editing.title,due=getDue(),end=due?getEnd(due):null;
+  window.open(gcalUrl({title,due:due?due.toISOString():null,end:end?end.toISOString():null,dia:diaOn&&!fH.value,lu:fL.value.trim(),con:editing.con}),'_blank','noopener');
+};
 function shareWa(t){
   const pack=btoa(unescape(encodeURIComponent(JSON.stringify({t:t.title,d:t.due,e:t.end||null,q:t.q,l:t.lu||undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const txt='📌 '+t.title+(t.due?'\n🗓 '+spanTxt(t):'')+(t.lu?'\n'+(lugUrl(t.lu)?'🔗 ':LUG_V.test(t.lu)?'💻 ':'📍 ')+t.lu:'')+'\n\nAgrégalo a tu Mi día:\n'+location.origin+location.pathname+'#add='+pack;
@@ -2867,6 +2890,12 @@ function tick(){
   }
   if(ch)save();
   if(drag)return;
+  /* 2026-12-17 · Fabián: «me están apareciendo tareas ya viejas y realizadas nuevamente». Medido en midia_tareas: a las 18:00 y
+     22:59 UTC un dispositivo suyo subió 24 tareas de noviembre como pendientes (rolledOn hoy). Ese dispositivo tenía la copia
+     vieja: al abrirlo, pasar lo atrasado a «Hacer ya» las cambiaba con hora de AHORA, y al sincronizar «gana el cambio más
+     reciente» le ganaba a lo hecho o borrado en el celular. Ahora estos cambios automáticos esperan a haber bajado lo de la
+     cuenta hace poco: así primero llega «hecha» y ya no hay nada atrasado que mover. */
+  if(Date.now()-ultBajada>18e4){if(!document.body.classList.contains('sheet'))render();return}
   const moved=rollover();
   if(materialize()){reorder();save()}
   const up=escalate();
@@ -4744,8 +4773,12 @@ const asgWanted=()=>asSel.length>0||asOther;
 /* 2026-12-17 · Y desde hoy «Yo» queda marcado al elegir a la primera persona (Fabián le pasó a Nayem una reunión y no le quedó
    a él: «la idea es que esa tarea también me quede a mí»). Quien no la quiera, toca «Yo» para quitarla. */
 let asMe=false;
+/* 2026-12-17 (2) · Fabián: «que una vez creada yo pueda enviarla a alguien también». «Asignar a» sale también al abrir una tarea
+   ya creada, si es tuya y sencilla: no la que te asignaron (ya tiene dueño), ni la que se repite ni la de varios días (cada día
+   es otra tarjeta). Ahí «Yo» = seguir teniéndola tú; sin «Yo» se la pasas y sale de tu tablero, como al arrastrarla a la persona. */
+const asgEnEdicion=t=>!!t&&!t.asg&&!t.de&&!t.rule&&!t.g&&!t.done;
 function paintWho(){
-  const show=!editing&&!!sess;
+  const show=!!sess&&(!editing||asgEnEdicion(editing));
   $('#as-box').classList.toggle('show',show);
   if(!show){asSel=[];asOther=false;asMe=false}
   if(!asgWanted())asMe=false;
@@ -4769,8 +4802,8 @@ function paintWho(){
   $('#as-nota').placeholder=n>1?'Nota para todos (opcional)':pri.length?'Nota para '+pri[0]+' (opcional)':'Nota para la persona (opcional)';
   $('#rep-box').style.display=asgWanted()||editing?'none':'';
   const quien=asOther&&!pri.length?'':pri.length===1&&!asOther?pri[0]:n===2&&!asOther?pri[0]+' y '+pri[1]:n+' personas';
-  $('#f-save').textContent=editing?'Guardar cambios':asgWanted()?(quien?'Enviar a '+quien:'Enviar')+(asMe?' y guardarla para mí':''):'Guardar';
-  $('#as-hint').textContent=(n>1?'Tarea compartida: cada persona la acepta y la marca hecha por su lado.':'')+(asgWanted()?(asMe?' Tú también la tienes en tu tablero.':' Toca «Yo» si también la quieres en tu tablero.'):'');
+  $('#f-save').textContent=asgWanted()?(quien?'Enviar a '+quien:'Enviar')+(asMe?(editing?' y seguir teniéndola':' y guardarla para mí'):''):editing?'Guardar cambios':'Guardar';
+  $('#as-hint').textContent=(n>1?'Tarea compartida: cada persona la acepta y la marca hecha por su lado.':'')+(asgWanted()?(asMe?' Tú también la tienes en tu tablero.':editing?' Sin «Yo», sale de tu tablero y queda en manos de quien la reciba.':' Toca «Yo» si también la quieres en tu tablero.'):'');
 }
 $('#as-who').onclick=e=>{
   const b=e.target.closest('[data-who]');if(!b)return;
@@ -4808,15 +4841,26 @@ async function sendAssign(title,due,end){
     const lista=j.asignaciones||[j.asignacion];
     lista.forEach(a=>{asgKeep(a);addDest(a.para_correo,a.para_nombre)});
     const nom=lista.map(a=>a.para_nombre.split(' ')[0]);
+    // Una tarea que ya era tuya: con «Yo» se queda (con lo que hayas cambiado y con quién la compartes); sin «Yo» sale de tu tablero.
+    if(editing){
+      const t=editing,iso=due?due.toISOString():null,eiso=due?end.toISOString():null;
+      if(asMe){
+        if(t.due!==iso){t.notified=!!(due&&due<=new Date());t.band=iso?bandOf(iso):undefined}
+        if(t.q!==pickQ)t.order=-1;
+        Object.assign(t,{title,due:iso,end:eiso,q:pickQ,con:[...new Set((t.con||[]).concat(nom))]});ponLug(t,fL.value.trim());
+        if(atlasLink)t.atl=atlSel;
+      }else S.tasks=S.tasks.filter(x=>x!==t);
+      reorder();
+    }
     // «Yo también»: tu copia, en tu tablero, como cualquier tarea tuya (con su aviso a la hora y en tu agenda de Atlas si aplica).
-    if(asMe){
+    else if(asMe){
       const iso=due?due.toISOString():null,eiso=due?end.toISOString():null;
       S.tasks.push({id:uid(),title,q:pickQ,due:iso,end:eiso,done:false,notified:!!(due&&due<=new Date()),order:-1,created:Date.now(),band:due?bandOf(iso):undefined,atl:atlasLink?atlSel:undefined,con:nom});
       ponLug(S.tasks[S.tasks.length-1],fL.value.trim());
       reorder();
     }
     save();closeSheet();render();
-    toast('Enviada a '+(nom.length>2?nom.length+' personas':nom.join(' y '))+(asMe?' · también quedó en tu tablero':' · te aviso cuando la acepten'));
+    toast('Enviada a '+(nom.length>2?nom.length+' personas':nom.join(' y '))+(asMe?(editing?' · la sigues teniendo tú':' · también quedó en tu tablero'):' · te aviso cuando la acepten'));
   }catch(e){toast('Sin conexión. Inténtalo de nuevo.')}
   finally{btn.disabled=false}
 }
@@ -5059,7 +5103,7 @@ $('#pf-del').onclick=()=>{setPhoto(null);toast('Foto quitada')};
 $('#pf-file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)pickPhoto(f)});
 
 /* ---------- pendientes guardados en la cuenta ---------- */
-let syncing=false,cloudT=null;
+let syncing=false,cloudT=null,ultBajada=0; // ultBajada = cuándo terminó la última bajada completa de la cuenta
 async function rest(method,q,body,prefer){
   const tk=await token();if(!tk)throw new Error('sin sesión');
   const h={apikey:SBKEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'};if(prefer)h.Prefer=prefer;
@@ -5089,6 +5133,8 @@ async function cloudSync(){
       }
       if(rows.length<1000)break;
     }
+    const primera=!ultBajada;ultBajada=Date.now();
+    if(primera)setTimeout(tick,0); // recién al día: ahora sí se mueve lo atrasado
     const ids=Object.keys(outbox);
     if(ids.length){
       const snap=ids.map(id=>{const t=getItem(id);return outbox[id]==='del'||!t?{user_id:sess.uid,id,data:{u:Date.now()},deleted:true}:{user_id:sess.uid,id,data:t,deleted:false}});
