@@ -4599,7 +4599,7 @@ function paintPpl(){
 }
 function pplTap(id){
   const c=ctcAll().find(x=>x.id===id);if(!c)return;
-  if(c.usa&&c.correo){openSheet();asSel=[{correo:c.correo,nombre:c.nombre}];paintWho();toast('Nueva tarea para '+c.nombre.split(' ')[0])}
+  if(c.usa&&c.correo){openSheet();asSel=[{correo:c.correo,nombre:c.nombre}];asMe=true;paintWho();toast('Nueva tarea para '+c.nombre.split(' ')[0])}
   else openCtc(c);   // aún no usa Mi día: su ficha (WhatsApp, llamar, invitar)
 }
 /* la hoja de un contacto: agregar o editar */
@@ -4614,7 +4614,7 @@ function openCtc(c){
     const A=(txt,href,cls)=>{const a=document.createElement('a');a.textContent=txt;a.href=href;if(cls)a.className=cls;a.target='_blank';a.rel='noopener';acts.appendChild(a)};
     if(c.cel)A('Llamar','tel:'+String(c.cel).replace(/\D/g,''));
     if(waNum(c.cel))A('WhatsApp','https://wa.me/'+waNum(c.cel),'wa');
-    if(c.usa&&c.correo){const b=document.createElement('button');b.type='button';b.textContent='Asignarle algo';b.onclick=()=>{closeCtc();openSheet();asSel=[{correo:c.correo,nombre:c.nombre}];paintWho()};acts.appendChild(b)}
+    if(c.usa&&c.correo){const b=document.createElement('button');b.type='button';b.textContent='Asignarle algo';b.onclick=()=>{closeCtc();openSheet();asSel=[{correo:c.correo,nombre:c.nombre}];asMe=true;paintWho()};acts.appendChild(b)}
     if(!c.usa){const b=document.createElement('button');b.type='button';b.textContent='Invitar';b.onclick=()=>ctcInvitar(c);acts.appendChild(b)}
     const [k,t]=ctcEstado(c);$('#c-msg').className='c-'+k;$('#c-msg').textContent=t;
   }
@@ -4741,6 +4741,8 @@ const asgWanted=()=>asSel.length>0||asOther;
 /* 2026-11-15 · «Yo también» (Fabián: «que algunas tareas que se envían a diferentes personas también me pueda agregar yo y
    dejarme esa tarea también para mí»). Con personas elegidas, «Yo» ya no se apaga solo: se puede dejar marcado, y entonces la
    tarea sale para ellos y además queda una copia tuya en el tablero, como la «copia» de pasar una tarjeta. */
+/* 2026-12-17 · Y desde hoy «Yo» queda marcado al elegir a la primera persona (Fabián le pasó a Nayem una reunión y no le quedó
+   a él: «la idea es que esa tarea también me quede a mí»). Quien no la quiera, toca «Yo» para quitarla. */
 let asMe=false;
 function paintWho(){
   const show=!editing&&!!sess;
@@ -4776,11 +4778,12 @@ $('#as-who').onclick=e=>{
   if(k==='me'){if(asgWanted())asMe=!asMe;else{asSel=[];asOther=false}}
   else if(k==='other'){
     if(!asOther&&asSel.length>=MAX_PARA){toast('Máximo '+MAX_PARA+' personas por tarea');return}
+    if(!asOther&&!asgWanted())asMe=true;
     asOther=!asOther;if(asOther)setTimeout(()=>$('#as-mail').focus(),50);
   }else{
     const i=asSel.findIndex(s=>s.correo===k);
     if(i>=0)asSel.splice(i,1);
-    else{if(asSel.length+(asOther?1:0)>=MAX_PARA){toast('Máximo '+MAX_PARA+' personas por tarea');return}const d=dests().find(x=>x.correo===k);if(d)asSel.push(d)}
+    else{if(asSel.length+(asOther?1:0)>=MAX_PARA){toast('Máximo '+MAX_PARA+' personas por tarea');return}const d=dests().find(x=>x.correo===k);if(d){if(!asgWanted())asMe=true;asSel.push(d)}}
   }
   clearHint();paintWho();
 };
