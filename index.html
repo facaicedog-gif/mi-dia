@@ -1094,21 +1094,24 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 /* 2026-12-02 · «LA MÁS IMPORTANTE» (Fabián: «que cuando la pongamos sea la más importante de todas… que la destaque»).
    Franja propia encima de los cuadros, dorado sobre azul noche; si es de un día futuro, espera en su cuadro con borde dorado. */
 #tope:empty{display:none}
-#tope{margin:0 0 10px;border-radius:16px;padding:3px;background:linear-gradient(120deg,#ffdd7a,#f0a91b 45%,#ffdd7a);box-shadow:0 10px 24px -10px rgba(217,162,27,.85);animation:tope 2.4s ease-in-out infinite}
-#tope .tin{border-radius:13px;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);padding:10px}
-#tope .th{color:#ffdd7a;font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;margin:0 2px 7px}
-#tope .card,#tope .card[data-q="1"]{background:none;border:0;color:#fff;padding:4px 2px;gap:11px;align-items:center;cursor:pointer;box-shadow:none}
-#tope .card+.card{border-top:1px solid rgba(255,255,255,.22);border-radius:0;margin-top:6px;padding-top:10px}
-#tope .card .tt{font-size:18px;font-weight:800;line-height:1.25;color:#fff}
-#tope .card .chk,#tope .card[data-q="1"] .chk{border-color:#ffdd7a;background:rgba(255,255,255,.1);color:transparent}
-#tope .card .due,#tope .card[data-q="1"] .due{background:#ffdd7a!important;color:#0b1f5c!important;font-weight:800;font-size:12px}
-#tope .card .from{background:rgba(255,255,255,.2);color:#fff}
+/* 18-dic · Fabián: «ese solo azul que tenemos en las tareas destacadas se ve muy desencajado de las demás». El fondo azul
+   oscuro era lo único oscuro de la app. Ahora la franja es clara como las demás tarjetas, y lo que la destaca es el dorado de
+   la estrella: el marco, el título de la franja, la casilla y la hora (las tarjetas con ⭐ fuera de la franja ya usan ese dorado). */
+#tope{margin:0 0 10px;border-radius:16px;padding:2px;background:linear-gradient(120deg,#ffdd7a,#f0a91b 45%,#ffdd7a);box-shadow:0 8px 20px -12px rgba(217,162,27,.7);animation:tope 2.4s ease-in-out infinite}
+#tope .tin{border-radius:14px;background:#fffbeb;padding:10px 12px}
+#tope .th{color:#9a6400;font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;margin:0 2px 7px}
+#tope .card,#tope .card[data-q="1"]{background:none;border:0;color:var(--ink);padding:4px 2px;gap:11px;align-items:center;cursor:pointer;box-shadow:none}
+#tope .card+.card{border-top:1px solid rgba(224,161,27,.3);border-radius:0;margin-top:6px;padding-top:10px}
+#tope .card .tt{font-size:18px;font-weight:800;line-height:1.25;color:var(--ink)}
+#tope .card .chk,#tope .card[data-q="1"] .chk{border-color:#e0a11b;background:#fff;color:transparent}
+#tope .card .due,#tope .card[data-q="1"] .due{background:#ffe9a8!important;color:#6b4500!important;font-weight:800;font-size:12px}
+#tope .card .from{background:#fff3cc;color:#6b4500}
 @keyframes tope{50%{box-shadow:0 10px 30px -6px rgba(240,169,27,1),0 0 0 4px rgba(255,221,122,.35)}}
 @media (prefers-reduced-motion:reduce){#tope{animation:none}}
 .card.top:not(.done){border:2px solid #e0a11b}
 .card.top:not(.done) .tt::before{content:'⭐ '}
 #tope .card.top{border:0}#tope .card.top .tt::before{content:none}
-#tope .card.top+.card.top{border-top:1px solid rgba(255,255,255,.22)}
+#tope .card.top+.card.top{border-top:1px solid rgba(224,161,27,.3)}
 #tope .card:not(:only-of-type) .tt{font-size:16px}   /* con 2 o 3 la franja no se come la pantalla */
 #f-top{display:none;width:100%;align-items:center;gap:10px;margin-top:10px;padding:12px;border-radius:13px;border:2px dashed #e0a11b;background:#fffbeb;color:#7a4b00;text-align:left}
 #f-top.show{display:flex}#f-top span{font-size:22px;filter:grayscale(1);opacity:.6}#f-top strong{display:block;font-size:14px}#f-top small{font-size:11.5px}
@@ -1337,12 +1340,25 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks))S={tasks:[],rules:[],extra:[]};
 if(!Array.isArray(S.rules))S.rules=[];
 if(!Array.isArray(S.extra))S.extra=[];
+sinDobles(); // 17-dic · si el celular quedó con copias repetidas, se ven una sola vez desde que abre
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 // Lo que cambió desde la última vez queda anotado para subirlo a la cuenta.
 let known=lsGet('midia.known',{}),outbox=lsGet('midia.outbox',{}),cursor=lsGet('midia.cursor','');
 const sig=t=>{const c=Object.assign({},t);delete c.u;return JSON.stringify(c)};
+/* 2026-12-17 (3) · Fabián: «semillas valle» y «madrecita» no se iban aunque les diera «hecho». Medido: en la cuenta las dos
+   estaban hechas (23:07 UTC) y TODAS las subidas eran de un solo iPhone, que después siguió subiendo cada pocos segundos.
+   Es la forma de dos copias con el mismo id en el celular: «hecho» marca la primera (byId), la de pantalla es la segunda,
+   y las dos se turnan para subir. Se queda la PRIMERA, que es la que la cuenta ya tiene y la que el dedo cambia. */
+function sinDobles(){
+  for(const k of ['tasks','rules','extra']){
+    const vistos=new Set(),antes=S[k].length;
+    S[k]=S[k].filter(t=>!t||!t.id?false:vistos.has(t.id)?false:(vistos.add(t.id),true));
+    if(S[k].length!==antes)console.warn('Mi día: '+(antes-S[k].length)+' copias repetidas quitadas de '+k);
+  }
+}
 function track(){
+  sinDobles();
   const seen={};
   for(const t of S.tasks.concat(S.rules,S.extra)){seen[t.id]=1;const s=sig(t);if(known[t.id]!==s){t.u=Date.now();known[t.id]=s;outbox[t.id]=1}}
   for(const id in known)if(!seen[id]){delete known[id];outbox[id]='del'}
