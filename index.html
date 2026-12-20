@@ -1117,6 +1117,9 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
 #f-top.show{display:flex}#f-top span{font-size:22px;filter:grayscale(1);opacity:.6}#f-top strong{display:block;font-size:14px}#f-top small{font-size:11.5px}
 #f-top.on{border-style:solid;border-color:#f0a91b;background:linear-gradient(135deg,#0b1f5c,#1d4ed8);color:#fff}
 #f-top.on span{filter:none;opacity:1}#f-top.on strong{color:#ffdd7a}
+/* 20-dic · 📁 Proyecto: sólo si el mapa de proyectos subió su lista a tu perfil */
+#pj-box{display:none}#pj-box.show{display:block}#f-pj,#f-pjn{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:11px 12px;border:1px solid #d7deea;border-radius:12px;background:#fff;color:#0f172a}#f-pjn{margin-top:8px;resize:vertical}
+.ct .pjt{display:inline-block;font-size:11.5px;font-weight:700;color:#1e40af;background:#eff6ff;border-radius:99px;padding:1px 8px;margin:3px 4px 0 0}
 /* 2026-12-02 · Dos a la misma hora en UNA casilla (Fabián: «que queden las dos sobre la misma casilla, identificando que son a
    la misma hora»). Siguen siendo dos tarjetas (cada una se marca, se abre y se arrastra); sólo se ven pegadas. */
 .card.j1.j1,.card.j2.j2{border:2px solid var(--blue)}
@@ -1147,7 +1150,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p>
   </form>
 </div>
-<div id="acct-pop"><div class="pf"><button type="button" id="pf-pic" aria-label="Cambiar foto de perfil"></button><div><small>Tu cuenta</small><b id="acct-mail"></b></div></div><div class="pfb"><button type="button" id="pf-set">Agregar foto</button><button type="button" id="pf-del">Quitar</button></div><input type="file" id="pf-file" accept="image/*" hidden><small>Tu nombre (lo ven a quienes les asignas tareas)</small><input id="pf-name" maxlength="40" autocomplete="name" placeholder="Cómo te llamas"><button type="button" id="acct-ctc">Contactos</button><button type="button" id="acct-asg">Tareas que asigné</button><button type="button" id="acct-wdg">📱 Widget del iPhone</button><div id="atl-box"></div><p id="cloud"></p><button type="button" id="acct-perm">Permisos de este dispositivo</button><button type="button" id="acct-upd">Buscar actualización</button><button type="button" id="acct-out">Cerrar sesión</button><p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p></div>
+<div id="acct-pop"><div class="pf"><button type="button" id="pf-pic" aria-label="Cambiar foto de perfil"></button><div><small>Tu cuenta</small><b id="acct-mail"></b></div></div><div class="pfb"><button type="button" id="pf-set">Agregar foto</button><button type="button" id="pf-del">Quitar</button></div><input type="file" id="pf-file" accept="image/*" hidden><small>Tu nombre (lo ven a quienes les asignas tareas)</small><input id="pf-name" maxlength="40" autocomplete="name" placeholder="Cómo te llamas"><button type="button" id="acct-ctc">Contactos</button><button type="button" id="acct-asg">Tareas que asigné</button><button type="button" id="acct-wdg">📱 Widget del iPhone</button><button type="button" id="acct-map" hidden>🗺 Mapa de proyectos</button><div id="atl-box"></div><p id="cloud"></p><button type="button" id="acct-perm">Permisos de este dispositivo</button><button type="button" id="acct-upd">Buscar actualización</button><button type="button" id="acct-out">Cerrar sesión</button><p class="a-legal"><a href="legal.html" target="_blank" rel="noopener">Términos y datos personales</a></p></div>
 <div id="consent" role="dialog" aria-modal="true" aria-labelledby="c-tit"><div class="cbox">
   <h2 id="c-tit">Antes de seguir</h2>
   <p>Para guardar tus pendientes y enviarte avisos, Mi día necesita tu autorización para tratar tus datos, como lo pide la ley colombiana de protección de datos (Ley 1581 de 2012).</p>
@@ -1245,6 +1248,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
     <button type="button" data-q="4"><strong>Después</strong><small>Ni urgente ni importante</small></button>
   </div>
   <button type="button" id="f-top" aria-pressed="false"><span>⭐</span><div><strong>De las más importantes del día</strong><small>Hasta 3 por día · van arriba de todo y su aviso llega destacado</small></div></button>
+  <div id="pj-box"><div class="lbl">📁 Proyecto</div><select id="f-pj" aria-label="Proyecto"></select><textarea id="f-pjn" rows="3" maxlength="3000" placeholder="Notas y observaciones para el proyecto"></textarea></div>
   <div id="atl-tbox" style="display:none"><div class="lbl">En tu agenda de Atlas</div>
     <div class="atlpick" id="atl-tpick" role="group" aria-label="En tu agenda de Atlas"><button type="button" data-atl="t">Con el título</button><button type="button" data-atl="o">Solo «Ocupado»</button><button type="button" data-atl="n">No</button></div>
     <small id="atl-tnote"></small></div>
@@ -1613,6 +1617,13 @@ const ponLug=(t,l)=>{if(l)t.lu=l;else delete t.lu;return t};
 // En una tarea asignada el lugar viaja al comienzo de la nota (el servidor no cambia) y al aceptarla vuelve a su campo.
 // (el servidor deja la nota en una sola línea: por eso « — » y no un salto)
 const notaLug=(l,n)=>{n=n||'';l=(l||'').replace(/ — /g,' - ');return l&&l.length+n.length<290?'📍 '+l+(n?' — '+n:''):n.slice(0,300)};
+/* 20-dic · 📁 PROYECTO (Fabián: «que yo asigne una tarea o una reunión y la ate a un proyecto… y reconozca si se cumple o no,
+   así como toda la información, notas y observaciones»). La lista de proyectos la sube el mapa de proyectos de su computador
+   a la fila «_proyectos» de tu cuenta (función midia, proyectos.ts); quien no la tiene no ve nada de esto. La tarea guarda pj (id del proyecto) y
+   pjn (notas); el mapa las lee con su llave y nunca las escribe. */
+const pjFila=()=>S.extra.find(x=>x.id==='_proyectos');   // fila propia (kind «profile»: las versiones viejas la guardan sin pintarla)
+const pjLista=()=>{const p=pjFila();return p&&Array.isArray(p.proyectos)?p.proyectos:[]};
+const pjNombre=id=>{const x=pjLista().find(p=>p.id===id);return x?x.nombre:id};
 const lugNota=n=>{const m=/^📍 (.{1,200}?)(?: — (.*))?$/.exec(n||'');return m?{lu:m[1],nota:m[2]||''}:{lu:'',nota:n||''}};
 
 /* ---------- pintar ---------- */
@@ -1674,6 +1685,7 @@ function cardEl(t,o){
     c.insertBefore(h,c.firstChild);
   }
   if(t.lu){const g=document.createElement('span');g.className='lug'+(lugMapas(t.lu)||lugUrl(t.lu)?' go':'');g.textContent=lugTxt(t.lu);c.querySelector('.ct').appendChild(g)}
+  if(t.pj){const g=document.createElement('span');g.className='pjt';g.textContent='📁 '+pjNombre(t.pj);c.querySelector('.ct').appendChild(g)}
   // en el celular la pastilla de fecha no se ve en el tablero: el rango va en su propia línea
   if(t.g&&o.hora){const g=document.createElement('span');g.className='from';g.textContent='📅 '+spanTxt(t).replace(/ · (Todo el día|[^·]*m\.) · /,' · ');c.querySelector('.ct').appendChild(g)}
   if(t.de){const g=document.createElement('span');g.className='from';g.textContent='de '+t.de+(t.con?' · con '+t.con.map(n=>n.split(' ')[0]).join(' y '):'');c.querySelector('.ct').appendChild(g)}
@@ -2018,7 +2030,7 @@ function guardarRango(title){
     if(t.due!==iso){t.notified=x.s<=now;t.band=bandOf(iso)}
     Object.assign(t,{title,q:pickQ,due:iso,end:x.e.toISOString()});
     if(atlasLink)t.atl=atlSel;
-    ponLug(t,fL.value.trim());
+    ponLug(t,fL.value.trim());ponPj(t);
     if(diaOn)t.dia=1;else delete t.dia;
     if(g){t.g=g;t.gd=L[0];t.gh=ult}else{delete t.g;delete t.gd;delete t.gh}
     if(diaOn&&i)t.mudo=1;else delete t.mudo;
@@ -2139,7 +2151,7 @@ function openSheet(t,pre,dias){baseCal=null;
   else if(t&&t.g){fD.value=t.gd;setRango(t.dia,t.gh)}else setRango(t&&t.dia,'');
   asSel=[];asOther=false;asMe=false;$('#as-mail').value='';$('#as-nota').value='';paintWho();
   // 12-nov · Nueva: «Con el título». Las de antes (y las que te asignan) siguen como estaban: «Solo Ocupado».
-  atlSel=t?(t.atl||'o'):pre?'o':'t';$('#atl-tbox').style.display=atlasLink&&sess?'':'none';paintAtl();
+  atlSel=t?(t.atl||'o'):pre?'o':'t';$('#atl-tbox').style.display=atlasLink&&sess?'':'none';paintAtl();pintaPj(t);
   if(pre&&pre.assign){$('#hint').textContent='Elige a quién se la asignas';fixed=false}
   if(t&&t.de)$('#hint').textContent='Te la asignó '+t.de+(t.nota?' · «'+t.nota+'»':'');
   autoQ();rangoHint();
@@ -2240,6 +2252,12 @@ async function cerrarTarea(){
 // 12-nov · «En tu agenda de Atlas»: t = con el título (la tarea aparece en Atlas), o = sólo «Ocupado» (franja sin título,
 // como desde el 10-nov), n = nada. Atlas necesita día y hora: sin fecha se queda aquí, y se dice.
 let atlSel='t';
+function ponPj(t){const v=$('#f-pj').value,n=$('#f-pjn').value.trim().slice(0,3000);if(v){t.pj=v;if(n)t.pjn=n;else delete t.pjn}else{delete t.pj;delete t.pjn}return t}
+function pintaPj(t){const L=pjLista(),con=!!(t&&t.pj),box=$('#pj-box');box.classList.toggle('show',!!(L.length||con));if(!L.length&&!con)return;
+  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),s=$('#f-pj');
+  s.innerHTML='<option value="">Ninguno</option>'+L.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nombre)+'</option>').join('')+(con&&!L.some(p=>p.id===t.pj)?'<option value="'+esc(t.pj)+'">'+esc(t.pj)+'</option>':'');
+  s.value=con?t.pj:'';$('#f-pjn').value=(t&&t.pjn)||'';$('#f-pjn').style.display=s.value?'':'none'}
+$('#f-pj').onchange=()=>{$('#f-pjn').style.display=$('#f-pj').value?'':'none';if($('#f-pj').value)$('#f-pjn').focus()};
 const ATL_NOTA={t:'Aparece en tu agenda de Atlas con este título.',o:'En Atlas sólo se ve que estás ocupado, sin el título (para lo personal).',n:'No aparece en Atlas.'};
 function paintAtl(){
   $$('#atl-tpick button').forEach(b=>b.classList.toggle('on',b.dataset.atl===atlSel));
@@ -2302,13 +2320,13 @@ $('#sheet').addEventListener('submit',e=>{
     if(editing.due!==iso)editing.notified=!!(due&&due<=now);
     if(editing.q!==pickQ)editing.order=-1;
     if(editing.due!==iso)editing.band=iso?bandOf(iso):undefined;
-    Object.assign(editing,{title,due:iso,end:eiso,q:pickQ});ponLug(editing,fL.value.trim());
+    Object.assign(editing,{title,due:iso,end:eiso,q:pickQ});ponLug(editing,fL.value.trim());ponPj(editing);
     if(atlasLink)editing.atl=atlSel;
     ponTop(editing,topSel);
   }else{
     newId=uid();
     S.tasks.push({id:newId,title,q:pickQ,due:iso,end:eiso,done:false,notified:!!(due&&due<=now),order:-1,created:Date.now(),band:due?bandOf(iso):undefined,atl:atlasLink?atlSel:undefined});
-    ponLug(S.tasks[S.tasks.length-1],fL.value.trim());
+    ponLug(S.tasks[S.tasks.length-1],fL.value.trim());ponPj(S.tasks[S.tasks.length-1]);
     if(topSel)ponTop(S.tasks[S.tasks.length-1],true);
   }
   reorder();save();closeSheet();render();newId=null;
@@ -3117,6 +3135,7 @@ function atlasMarcarHecho(cid){
    de datos, los términos) sólo aparece en «modo Atlas»: con Atlas conectado, o si se entró UNA vez por el enlace
    …/midia/?atlas (el que se le da a quien tiene usuario de Atlas). Ese enlace se recuerda en el celular. */
 const ATLAS_ON='midia.atlas.on';
+if(/[?&]mapa(=|&|$)/.test(location.search))lsSet('midia.mapa.ver',true);   // 20-dic · muestra «🗺 Mapa de proyectos» en la cuenta
 if(/[?&]atlas(=|&|$)/.test(location.search)){lsSet(ATLAS_ON,true);history.replaceState(null,'',location.pathname+location.hash)}
 const atlasModo=()=>!!(atlasLink||lsGet(ATLAS_ON,false));
 // Quien conectó Atlas una vez queda en modo Atlas en este celular (así no lo manda a github.io si cierra sesión).
@@ -5048,7 +5067,7 @@ function paintProfile(){
   const a=$('#acct'),pic=$('#pf-pic'),bg=src?'url("'+src+'")':'';
   a.classList.toggle('has',!!src);a.style.backgroundImage=bg;
   pic.style.backgroundImage=bg;pic.textContent=src?'':(((sess&&sess.email)||'?')[0]||'?').toUpperCase();
-  $('#pf-del').style.display=src?'':'none';
+  $('#pf-del').style.display=src?'':'none';{const f=pjFila();$('#acct-map').hidden=!(lsGet('midia.mapa.ver',false)||(f&&f.mapa&&f.mapa.h))}
   const nm=$('#pf-name');if(document.activeElement!==nm)nm.value=(p&&p.nombre)||'';$('#pf-set').textContent=src?'Cambiar foto':'Agregar foto';
 }
 function setPerfil(patch){
@@ -5085,6 +5104,18 @@ async function openWdg(){
   try{wdgPintar(await wdgCall('estado'))}catch(e){$('#wdg-st').textContent=e.message}
 }
 async function wdgCopiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+/* 20-dic · Conectar el mapa de proyectos del computador (proyectos.ts): crea una llave nueva (anula la anterior) y la copia
+   para pegarla en el mapa. En la base sólo queda su huella. */
+$('#acct-map').onclick=async()=>{
+  $('#acct-pop').classList.remove('show');
+  if(!confirm('¿Crear la llave del mapa de proyectos? Si ya habías conectado el mapa, la llave anterior deja de servir.'))return;
+  try{const tk=await token();if(!tk)throw new Error('Entra a tu cuenta de Mi día primero.');
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({op:'mapa_llave',accion:'crear'})});
+    let j={};try{j=await r.json()}catch(e){j={ok:false,error:'Respuesta ilegible.'}}if(!j.ok)throw new Error(j.error||'No se pudo crear la llave.');
+    const ok=await wdgCopiar(j.llave);
+    alert(ok?'✓ Llave copiada. Pégala en el mapa de proyectos, en «🔗 Conectar con Mi día».':'Copia esta llave (no se vuelve a mostrar) y pégala en el mapa:\n\n'+j.llave);
+  }catch(e){toast(e.message)}
+};
 $('#acct-wdg').onclick=()=>{$('#acct-pop').classList.remove('show');openWdg()};
 $('#wdg-no').onclick=()=>$('#wdg').classList.remove('show');
 $('#wdg-code').onclick=async()=>{
