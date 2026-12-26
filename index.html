@@ -3627,6 +3627,8 @@ function llegPaint(){
   for(const c of llegMio(LL_COLA)){const d=wEl('div','llab esp');d.append(wEl('b','',c.nombre),wEl('small','',c.error?c.error:'Llegada de las '+llegHora(c.cuerpo.momento)+' sin enviar: falta señal. Se envía sola.'));
     if(c.error){const q=wEl('button','','Quitar');q.type='button';q.addEventListener('click',()=>{llegFotoBorra(c.cuerpo.visita_id);llegGuarda(LL_COLA,llegMio(LL_COLA).filter(x=>x.cuerpo.visita_id!==c.cuerpo.visita_id));llegPaint()});d.appendChild(q)}
     B.appendChild(d)}
+  const su=llegMio(LL_SU);
+  if(su.length){const b=wEl('button','llab');b.type='button';b.append(wEl('b','','Visitas por registrar: '+su.length),wEl('small','',su.length===1?su[0].nombre+' · toca para pasarla a Atlas':'Toca para pasarlas a Atlas'));b.addEventListener('click',llegSueltas);B.appendChild(b)}
 }
 function llegPantalla(sub,tit){const B=$('#w-body');B.textContent='';$('#wsheet').scrollTop=0;$('#w-back').textContent='‹ Tablero';$('#w-sub').textContent=sub||'';$('#w-name').textContent=tit;return B}
 function llegOpen(){
@@ -3638,7 +3640,7 @@ function llegOpen(){
 function llegPedir(){
   const c=wCur,B=llegPantalla('Solo la primera vez','¿Autorizas usar tu ubicación?');c.vista='permiso';
   const k=wEl('div','wcard');
-  for(const [a,t] of [['Cuándo','Sólo cuando tocas «Llegué».'],['Qué se guarda','El punto, la hora, la empresa y la foto del sitio.'],...(atlasLink.fotoDias?[['La foto','Se borra a los '+atlasLink.fotoDias+' días.']]:[]),['Quién lo ve','Tú y quien supervisa tu equipo en Atlas.'],['Qué no hace','No registra tu recorrido ni funciona con la app cerrada.']]){const f=wEl('div','wkv');f.append(wEl('span','',a),wEl('b','',t));k.appendChild(f)}
+  for(const [a,t] of [['Cuándo','Sólo cuando tocas «Llegué».'],['Qué se guarda','El punto, la hora, el sitio y su foto.'],...(atlasLink.fotoDias?[['La foto','Se borra a los '+atlasLink.fotoDias+' días.']]:[]),['Quién lo ve','Tú y quien supervisa tu equipo en Atlas.'],['Qué no hace','No registra tu recorrido ni funciona con la app cerrada.']]){const f=wEl('div','wkv');f.append(wEl('span','',a),wEl('b','',t));k.appendChild(f)}
   k.lastChild.classList.add('fin');B.appendChild(k);
   B.appendChild(wEl('p','waviso','Es voluntario y aplica igual en el celular de la entidad y en el tuyo. Puedes retirarla cuando quieras desde esta misma pantalla.'));
   const si=wEl('button','wgo','Autorizo');si.type='button';
@@ -3699,15 +3701,85 @@ function llegLista(){
   q.addEventListener('input',()=>{c.q=q.value;pinta()});pinta();
 }
 function llegNuevo(){
-  const c=wCur;c.vista='nuevo';const B=llegPantalla('Queda en tu hoja de Atlas','Sitio nuevo'),I={};
+  const c=wCur;c.vista='nuevo';const B=llegPantalla('Todavía no entra a tu hoja','Sitio nuevo');
   $('#w-back').textContent='‹ Volver';
-  for(const [k,t,a] of [['nombre','Nombre de la empresa',{}],['ciudad','Ciudad',{}],['contacto','Con quién hablaste (opcional)',{}],['telefono','Teléfono (opcional)',{inputMode:'tel'}],['nit','NIT (opcional)',{inputMode:'numeric'}]]){
-    const l=wEl('label','lllab',t),i=wEl('input','llq');Object.assign(i,a);i.maxLength=120;if(k==='ciudad')i.value=c.ciudad||'';l.appendChild(i);B.appendChild(l);I[k]=i}
+  const l=wEl('label','lllab','Nombre del sitio'),i=wEl('input','llq');i.maxLength=120;i.value=c.nuevoB||'';l.appendChild(i);B.appendChild(l);
+  B.appendChild(wEl('p','waviso','Se registra la visita con su foto. Si es una empresa, después la pasas a Atlas desde «Visitas por registrar».'));
   const go=wEl('button','wgo','Seguir a la foto');go.type='button';const err=wEl('div','werr','');err.id='ll-err';B.append(go,err);
-  if(c.nuevoB)for(const k in I)I[k].value=c.nuevoB[k]||I[k].value;   // al volver de la foto, lo escrito sigue ahí
-  go.addEventListener('click',()=>{const n={};for(const k in I)n[k]=I[k].value.trim();
-    const falta=n.nombre.length<3?'Escribe el nombre de la empresa.':!n.ciudad?'Escribe la ciudad.':'';if(falta){err.style.color='var(--q1)';err.textContent=falta;return}
-    c.nuevoB=n;llegFoto({que:'nueva',nueva:n},n.nombre)});
+  go.addEventListener('click',()=>{const n=i.value.trim();if(n.length<3){err.style.color='var(--q1)';err.textContent='Escribe el nombre del sitio.';return}
+    c.nuevoB=n;llegFoto({que:'suelta_crear',nombre:n,ciudad:c.ciudad||''},n)});
+}
+/* ═══ 26-dic · VISITAS POR REGISTRAR ═══ Fabián: «puede registrar una visita pero si es una empresa deberíamos hacer que más
+   adelante la registre en Atlas para que le quede allí». El sitio nuevo ya no crea una empresa al instante: queda aquí hasta
+   que la persona lo pase a Atlas o diga que no es empresa. Manda Atlas (functions/visitas-sueltas.js); LL_SU es la copia. */
+const LL_SU='midia.llegada.sueltas';
+const llegSuPon=s=>llegGuarda(LL_SU,llegMio(LL_SU).filter(x=>x.id!==s.id).concat(Object.assign({uid:sess.uid},s)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))));
+const llegSuQuita=id=>llegGuarda(LL_SU,llegMio(LL_SU).filter(x=>x.id!==id));
+async function llegSuTrae(){
+  if(!llegOn())return;
+  try{const j=await atlasCall({operacion:'llegada',que:'suelta_listar'});if(!j.ok||!sess)return console.warn('Mi día: visitas por registrar',j.error);
+    llegGuarda(LL_SU,j.visitas.map(x=>Object.assign({uid:sess.uid},x)));llegPaint();if(wCur&&wCur.vista==='sueltas')llegSueltas()}
+  catch(e){console.warn('Mi día: sin señal para traer las visitas por registrar')}
+}
+const llegCuando=f=>{const d=new Date(f);return (ymd(d)===ymd(new Date())?'Hoy':d.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'}))+', '+llegHora(f)};
+const LL_RES=[['visita_atendieron','🤝 Atendieron'],['visita_sin_nadie','🚪 No había quien atendiera']];
+function llegAbrir(){if(!wCur||wCur.paso!=='llegada'){wCur={cid:null,paso:'llegada',vista:'',ocupado:false};document.body.classList.add('ws');$('#wsheet').setAttribute('aria-hidden','false')}return wCur}
+function llegSueltas(){
+  const c=llegAbrir();c.vista='sueltas';const L=llegMio(LL_SU),B=llegPantalla('Pásalas a Atlas o di que no son empresa','Visitas por registrar');
+  if(!L.length){B.appendChild(wEl('div','sugmsg','No tienes visitas por registrar.'));return}
+  for(const s of L){const b=wEl('button','llit');b.type='button';const t=wEl('span','');
+    t.append(wEl('b','',s.nombre),wEl('small','',llegCuando(s.fecha)+' · '+((LL_RES.find(r=>r[0]===s.resultado)||[])[1]||'Falta anotar cómo te fue')));b.append(t,wEl('i','','›'));
+    b.addEventListener('click',()=>llegSuelta(s,true));B.appendChild(b)}
+}
+/* Lo que hay que hacer con una: cómo le fue, y si es una empresa. */
+function llegSuelta(s,deLista){
+  const c=llegAbrir();c.vista='suelta';c.su=s;if(deLista!==undefined)c.deLista=deLista;
+  const B=llegPantalla('Visita por registrar',s.nombre);if(c.deLista)$('#w-back').textContent='‹ Volver';
+  const k=wEl('div','llok');k.append(wEl('b','',llegHora(s.fecha)),'Visita registrada'+(ymd(new Date(s.fecha))===ymd(new Date())?'.':' el '+new Date(s.fecha).toLocaleDateString('es-CO',{day:'numeric',month:'long'})+'.'));B.appendChild(k);
+  const err=wEl('div','werr','');err.id='ll-err';const di=(t,mal)=>{err.style.color=mal?'var(--q1)':'var(--mut)';err.textContent=t;if(t)err.scrollIntoView({block:'nearest'})};
+  let res=s.resultado||'';
+  B.appendChild(wTit('¿Cómo te fue?'));const R=wEl('div','wres');
+  for(const [id,txt] of LL_RES){const b=wEl('button','',txt);b.type='button';b.classList.toggle('on',id===res);b.addEventListener('click',()=>{res=id;R.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});R.appendChild(b)}
+  B.append(R,wTit('Nota','opcional'));
+  const ta=document.createElement('textarea');ta.id='w-nota';ta.maxLength=2000;ta.value=s.nota||'';ta.placeholder='Con quién hablaste, qué necesitan…';B.appendChild(ta);
+  /* Guarda lo escrito si cambió. Devuelve false si no se pudo (y ya lo dijo). */
+  const anota=async()=>{
+    const n=ta.value.trim();if(res===(s.resultado||'')&&n===(s.nota||''))return true;
+    if(!res){di('Elige cómo te fue.',true);return false}
+    const j=await atlasCall({operacion:'llegada',que:'suelta_resultado',id:s.id,resultado:res,nota:n});
+    if(!j.ok){di(j.error||'No se guardó. Inténtalo de nuevo.',true);return false}
+    s=c.su=j.suelta;llegSuPon(s);llegPaint();return true};
+  const con=fn=>async()=>{if(c.ocupado)return;c.ocupado=true;di('Guardando…');try{await fn()}catch(e){di('Sin señal. Lo que escribiste sigue aquí: inténtalo de nuevo.',true)}c.ocupado=false};
+  const g=wEl('button','wgo','Guardar cómo te fue');g.type='button';
+  g.addEventListener('click',con(async()=>{if(!res){di('Elige cómo te fue.',true);return}if(await anota()&&wCur===c){toast('Guardado. Queda en «Visitas por registrar».');wsClose()}}));
+  B.append(g,err,wTit('¿Es una empresa?'));
+  const si=wEl('button','llsec','Sí, registrarla en Atlas');si.type='button';si.addEventListener('click',con(async()=>{if(await anota()&&wCur===c)llegReg(s)}));
+  const no=wEl('button','llsec','No es una empresa');no.type='button';
+  no.addEventListener('click',async()=>{if(c.ocupado)return;
+    const ok=await askText('¿No es una empresa?','«'+s.nombre+'» sale de esta lista. La visita se conserva en el mapa de quien supervisa.','Sí, quitarla',false,'No, volver');
+    if(ok==null||wCur!==c)return;
+    con(async()=>{if(!await anota())return;const j=await atlasCall({operacion:'llegada',que:'suelta_no_empresa',id:s.id});if(!j.ok){di(j.error||'No se guardó. Inténtalo de nuevo.',true);return}
+      llegSuQuita(s.id);llegPaint();toast('Listo: no es una empresa.');if(wCur===c){if(c.deLista&&llegMio(LL_SU).length)llegSueltas();else wsClose()}})()});
+  B.append(si,no,wEl('p','waviso','Puedes hacerlo después: queda en «Visitas por registrar».'));
+}
+function llegReg(s){
+  const c=wCur;c.vista='sureg';const B=llegPantalla('Queda en tu hoja, con la visita y la foto','Registrar en Atlas'),I={};$('#w-back').textContent='‹ Volver';
+  const ya=c.regB&&c.regB.id===s.id?c.regB:{razon_social:s.nombre,ciudad:s.ciudad||''};
+  for(const [k,t,a] of [['razon_social','Nombre de la empresa',{}],['ciudad','Ciudad',{}],['nit','NIT (opcional)',{inputMode:'numeric'}],['contacto','Con quién hablaste (opcional)',{}],['telefono','Teléfono (opcional)',{inputMode:'tel'}]]){
+    const l=wEl('label','lllab',t),i=wEl('input','llq');Object.assign(i,a);i.maxLength=120;i.value=ya[k]||'';l.appendChild(i);B.appendChild(l);I[k]=i;
+    i.addEventListener('input',()=>{c.regB={id:s.id};for(const q in I)c.regB[q]=I[q].value})}
+  const go=wEl('button','wgo','Registrar en Atlas');go.type='button';const err=wEl('div','werr','');err.id='ll-err';B.append(go,err);
+  const di=(t,mal)=>{err.style.color=mal?'var(--q1)':'var(--mut)';err.textContent=t;err.scrollIntoView({block:'nearest'})};
+  go.addEventListener('click',async()=>{
+    if(c.ocupado)return;const n={};for(const k in I)n[k]=I[k].value.trim();
+    if(n.razon_social.length<3){di('Escribe el nombre de la empresa.',true);return}if(!n.ciudad){di('Escribe la ciudad.',true);return}
+    const empresa={razon_social:n.razon_social,ciudad:n.ciudad,nit:n.nit};if(n.contacto)empresa.contacto={nombre:n.contacto,telefono:n.telefono};else empresa.telefono=n.telefono;
+    c.ocupado=true;di('Registrando…');
+    try{const j=await atlasCall({operacion:'llegada',que:'suelta_registrar',id:s.id,empresa});
+      if(!j.ok)di(j.error||'Atlas no la registró. Inténtalo de nuevo.',true);
+      else{llegSuQuita(s.id);llegPaint();toast(j.unida?'Ya estaba en tu hoja: la visita quedó en su historial.':'Quedó en tu hoja de Atlas.');atlasLoad(true);if(wCur===c){if(c.deLista&&llegMio(LL_SU).length)llegSueltas();else wsClose()}}
+    }catch(e){di('Sin señal. Inténtalo de nuevo cuando vuelva.',true)}
+    c.ocupado=false});
 }
 const llegCuerpo=(c,x)=>{const p=llegPermiso();return Object.assign({operacion:'llegada',visita_id:c.vid=c.vid||llegId(),momento:c.momento=c.momento||new Date().toISOString()},c.punto&&p?{punto:c.punto,autorizacion:{version:p.version,fecha:p.fecha}}:{},c.foto?{foto_id:c.fotoId}:{sin_foto:c.sinFoto||'otra'},x)};
 /* ── La foto del sitio (26-dic, Fabián: «que se tome foto de gestión para comprobar que es el lugar correcto») ──
@@ -3722,7 +3794,7 @@ const llegFotoGuarda=(id,b)=>llegFotos('readwrite',s=>s.put(b,id)),llegFotoLee=i
 function llegCamApaga(c){if(c&&c.cam){c.cam.getTracks().forEach(t=>t.stop());c.cam=null}}
 /* `x` = lo que se va a registrar (empresa o sitio nuevo); la llegada sale cuando hay foto o un motivo. */
 function llegFoto(x,nombre,ev){
-  const c=wCur;if(!c)return;c.vista='foto';c.desde=x.que==='nueva'?'nuevo':'lista';c.pend=[x,nombre,ev];
+  const c=wCur;if(!c)return;c.vista='foto';c.desde=x.que==='suelta_crear'?'nuevo':'lista';c.pend=[x,nombre,ev];
   if(!c.momento)c.momento=new Date().toISOString();   // la hora de llegada es la de elegir el sitio, no la de acertar la foto
   llegFotoPinta();
 }
@@ -3773,8 +3845,8 @@ async function llegEnviar(x,nombre,ev){
     if(c.foto)try{await llegFotoGuarda(cuerpo.visita_id,c.foto)}catch(e2){console.warn('Mi día: la foto no cupo en el celular',e2);c.ocupado=false;di('Sin señal, y el celular no tiene espacio para guardar la foto. No cierres esta pantalla e inténtalo de nuevo.',true);return}
     llegGuarda(LL_COLA,llegMio(LL_COLA).concat({uid:sess.uid,cuerpo,nombre,ev:ev||null}));if(wCur===c)wsClose();llegPaint();toast('Sin señal: tu llegada quedó guardada con su hora y se enviará sola.');return}
   c.ocupado=false;
-  if(!j.ok){if(j.company_id&&x.que==='nueva'){c.pend=[{que:'registrar',company_id:j.company_id,sitio_nuevo:true},nombre,ev];llegFotoPinta();di(j.error,true)}
-    else if(x.que==='nueva'&&j.status>=400&&j.status<500){if(c.foto)c.fotoId=llegId();llegNuevo();di(j.error||'Atlas no registró el sitio.',true)}   // se corrige el dato; la foto sigue tomada
+  if(j.ok&&j.suelta){llegSuPon(j.suelta);llegPaint();if(wCur===c)llegSuelta(j.suelta,false);else toast('Visita registrada en '+j.suelta.nombre);return}
+  if(!j.ok){if(x.que==='suelta_crear'&&j.status>=400&&j.status<500){if(c.foto)c.fotoId=llegId();llegNuevo();di(j.error||'Atlas no registró el sitio.',true)}   // se corrige el dato; la foto sigue tomada
     else di(j.error||'Atlas no registró la llegada. Inténtalo de nuevo.',true);return}
   const a=llegAbierta(j,nombre,ev);llegPaint();if(wCur===c)llegResultado(a);else toast('Llegada registrada en '+a.nombre);
 }
@@ -3790,7 +3862,7 @@ async function llegCola(){
     if(q0.foto_id){const b=await llegFotoLee(q0.visita_id).catch(e=>{console.warn('Mi día: foto en espera',e);return null});
       if(b)j=await llegFotoSube(q0,b);else{q0=Object.assign({},q0,{sin_foto:'otra'});delete q0.foto_id}}   // el celular borró la copia: la llegada no se pierde
     if(!j)j=await atlasCall(q0);
-    if(j.ok){if(q0.foto_id)llegFotoBorra(q0.visita_id);llegAbierta(j,c.nombre,c.ev);llegGuarda(LL_COLA,llegMio(LL_COLA).filter(x=>x.cuerpo.visita_id!==c.cuerpo.visita_id));toast('Llegada enviada: '+c.nombre)}
+    if(j.ok){if(q0.foto_id)llegFotoBorra(q0.visita_id);if(j.suelta)llegSuPon(j.suelta);else llegAbierta(j,c.nombre,c.ev);llegGuarda(LL_COLA,llegMio(LL_COLA).filter(x=>x.cuerpo.visita_id!==c.cuerpo.visita_id));toast('Llegada enviada: '+c.nombre)}
     else if(j.status>=400&&j.status<500&&j.status!==401&&j.status!==429)llegGuarda(LL_COLA,llegMio(LL_COLA).map(x=>x.cuerpo.visita_id===c.cuerpo.visita_id?Object.assign(x,{error:'No se registró: '+(j.error||'Atlas no la aceptó')}):x));
     else if(j.company_id&&c.cuerpo.que==='nueva'){const q=Object.assign({},c.cuerpo,{que:'registrar',company_id:j.company_id,sitio_nuevo:true});delete q.nueva;llegGuarda(LL_COLA,llegMio(LL_COLA).map(x=>x.cuerpo.visita_id===q.visita_id?Object.assign(x,{cuerpo:q}):x))}
   }}catch(e){console.warn('Mi día: sigue sin señal para enviar las llegadas')}
@@ -3987,7 +4059,7 @@ function negGanados(V){
 function wsClose(){llegCamApaga(wCur);document.body.classList.remove('ws');$('#wsheet').setAttribute('aria-hidden','true');wCur=null}
 $('#w-back').onclick=()=>{
   if(wCur&&wCur.paso==='buscar'){wsClose();return}
-  if(wCur&&wCur.paso==='llegada'){llegCamApaga(wCur);if(wCur.vista==='foto'&&!wCur.ocupado){if(wCur.desde==='nuevo')llegNuevo();else llegLista()}else if(wCur.vista==='nuevo')llegLista();else wsClose();return}   // 26-dic
+  if(wCur&&wCur.paso==='llegada'){llegCamApaga(wCur);if(wCur.vista==='foto'&&!wCur.ocupado){if(wCur.desde==='nuevo')llegNuevo();else llegLista()}else if(wCur.vista==='nuevo')llegLista();else if(wCur.vista==='sureg'){if(!wCur.ocupado)llegSuelta(wCur.su)}else if(wCur.vista==='suelta'&&wCur.deLista)llegSueltas();else wsClose();return}   // 26-dic
   if(wCur&&wCur.paso==='registro'){wsFicha();$('#wsheet').scrollTop=0;return}
   // 18-nov · si la empresa se abrió desde Buscar, «‹ Buscar» vuelve a la búsqueda (con lo que se había escrito)
   if(wCur&&(wCur.desde==='buscar'||wCur.desde==='negocios')&&wCur.paso!=='registro'){wsClose();busPaint();return}   // 19-nov · vuelve a Empresas
@@ -5625,7 +5697,7 @@ function meqRol(j){
   if(!atlasLink||j.equipo===undefined)return;
   const e=j.equipo||null,s=!!j.solo_mira;
   if(!!atlasLink.visitas!==!!j.visitas||(j.visitas_foto_dias||null)!==(atlasLink.fotoDias||null)){atlasLink.visitas=!!j.visitas;atlasLink.fotoDias=j.visitas_foto_dias||null;lsSet('midia.atlas',atlasLink)}   // 26-dic · 📍 Llegué: lo enciende la cuenta
-  llegCola();
+  llegCola();llegSuTrae();
   if(atlasLink.equipo!==e||!!atlasLink.solo!==s){
     if(atlasLink.equipo!==e){MEQ.d=null;MEQ.at=0;lsSet(MEQ_CACHE,null)}   // cambió lo que puede ver: la copia es de antes
     atlasLink.equipo=e;atlasLink.solo=s;lsSet('midia.atlas',atlasLink);
