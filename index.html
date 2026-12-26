@@ -3654,10 +3654,23 @@ function llegUbicar(){
   const c=wCur;if(!c)return;c.punto=null;c.aviso='Buscando tu ubicación…';c.buscando=true;llegLista();
   const fin=(p,av)=>{if(wCur!==c)return;c.buscando=false;c.punto=p;c.aviso=av;llegLista();llegLugares()};
   if(!navigator.geolocation){fin(null,'Este celular no entrega la ubicación. La llegada quedará sin ubicación.');return}
-  navigator.geolocation.getCurrentPosition(
-    r=>{const m=Math.round(r.coords.accuracy);fin({lat:r.coords.latitude,lng:r.coords.longitude,precision_m:m},'Ubicación tomada, con unos '+m.toLocaleString('es-CO')+' metros de margen.')},
-    e=>fin(null,e.code===1?'El celular tiene bloqueada la ubicación para Mi día. Actívala en los ajustes o registra la llegada sin ubicación.':'No se pudo tomar la ubicación (poca señal). Inténtalo otra vez o registra la llegada sin ella.'),
-    {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  /* 26-dic · Prueba real de Fabián en iPhone: dos sitios distintos quedaron con el MISMO punto, hasta el último decimal. Se pedía
+     una sola lectura y `maximumAge:0` no basta: el iPhone puede entregar primero la que tenía guardada. Ahora se escuchan varias
+     durante unos segundos, se descartan las de antes de tocar «Llegué» y vale la más reciente que sea precisa (llegElige). */
+  const t0=Date.now(),L=[];let id=null,corte=null,pausa=null,ya=false;
+  const acaba=e=>{if(ya)return;ya=true;navigator.geolocation.clearWatch(id);clearTimeout(corte);clearTimeout(pausa);
+    const r=llegElige(L,t0);
+    if(r){const m=Math.round(r.coords.accuracy);fin({lat:r.coords.latitude,lng:r.coords.longitude,precision_m:m},'Ubicación tomada, con unos '+m.toLocaleString('es-CO')+' metros de margen.');return}
+    fin(null,e&&e.code===1?'El celular tiene bloqueada la ubicación para Mi día. Actívala en los ajustes o registra la llegada sin ubicación.':L.length?'El celular sólo entregó una ubicación de antes, no la de ahora. Espera un momento e inténtalo otra vez, o registra la llegada sin ella.':'No se pudo tomar la ubicación (poca señal). Inténtalo otra vez o registra la llegada sin ella.')};
+  corte=setTimeout(acaba,15000);
+  id=navigator.geolocation.watchPosition(r=>{if(wCur!==c){acaba();return}L.push(r);const m=llegElige(L,t0);if(m&&m.coords.accuracy<=LL_BUENA&&!pausa)pausa=setTimeout(acaba,4000)},
+    e=>{if(e.code===1)acaba(e)},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+const LL_BUENA=50;   // metros
+/* La lectura que vale: nunca una anterior a tocar «Llegué» (10 s de gracia por el reloj). Entre las buenas, la última; si ninguna es buena, la más precisa. */
+function llegElige(L,t0){
+  const f=L.filter(r=>!(r.timestamp>1e12)||r.timestamp>=t0-10000),b=f.filter(r=>r.coords.accuracy<=LL_BUENA);
+  return b.length?b[b.length-1]:f.reduce((m,r)=>!m||r.coords.accuracy<m.coords.accuracy?r:m,null);
 }
 async function llegLugares(){
   const c=wCur;if(!c)return;
