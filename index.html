@@ -5807,8 +5807,10 @@ function mqCuando(iso){
   const d=new Date(iso),h=new Date(),k=Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
   return k<=0?'última '+eqHora(iso):k===1?'última ayer':'última hace '+k+' días';
 }
-const mqHace=n=>n===1?'desde ayer':'hace '+n+' días';
-const mqEstado=v=>v==null?'<em>—</em>':v?'<em class="r">'+v+' venc.</em>':'<em class="v">al día</em>';
+const mqHace=n=>n<1?'de hoy':n===1?'desde ayer':'hace '+n+' días';
+// 26-dic · Con la cola del día (c.cola), `vencidos` son los que esperan su turno: se dicen así y sin rojo.
+const mqCola=()=>!!((MEQ.d||{}).cuentas||[]).some(c=>c.cola);
+const mqEstado=(v,fuera)=>v==null?'<em>—</em>':mqCola()?(fuera?'<em>ausente</em>':v?'<em>'+v+' en espera</em>':'<em class="v">al día</em>'):v?'<em class="r">'+v+' venc.</em>':'<em class="v">al día</em>';
 const mqPuede=id=>!!id&&id!==(MEQ.d||{}).yo&&(!EQ.personas.length||EQ.personas.some(p=>p.id===id));
 // «Preguntar» de la lista visible: el texto se busca aquí al tocar, no viaja dentro del HTML.
 let mqDec=[];
@@ -5833,14 +5835,14 @@ function mqBarras(dias,alto,num){
 function mqHoy(c,P){
   const f=new Date(),dia=f.toLocaleDateString('es-CO',{weekday:'long'}),fin=f.getDay()===0||f.getDay()===6;
   const dias=P.length?P[0].dias.map((x,i)=>({dia:x.dia,n:P.reduce((a,p)=>a+p.dias[i].n,0)})):[];
-  const t=(k,n,x,id)=>'<button type="button" data-mq-ir="'+id+'"'+(k==='vencidos'&&n>0?' class="r"':'')+'><b>'+(n==null?'—':n)+'</b><span>'+x+'</span></button>';
+  const t=(k,n,x,id)=>'<button type="button" data-mq-ir="'+id+'"'+(k==='vencidos'&&n>0&&!c.cola?' class="r"':'')+'><b>'+(n==null?'—':n)+'</b><span>'+x+'</span></button>';
   return '<div class="mqh"><div class="ar"><div class="nu"><b>'+c.hoy+'</b><span>'+(c.hoy===1?'gestión hoy':'gestiones hoy')+'</span></div>'+(dias.length?mqBarras(dias,44):'')+'</div><p>'+(fin&&!c.hoy&&!c.hace7?'Es '+dia+'.':'A esta hora, el '+dia+' pasado '+(c.hace7===1?'iba 1':'iban '+c.hace7)+'.')+' En 7 días: '+c.semana+'.</p>'
-    +'<div class="mqt">'+t('r',c.respondieron,'respondieron en 7 días',meqPropia()?'sem':'per')+t('vencidos',c.vencidos,'vencidos',meqPropia()?'pven':'ven')+t('n',c.negociacion,'en negociación',meqPropia()?'pneg':'neg')+'</div></div>';
+    +'<div class="mqt">'+t('r',c.respondieron,'respondieron en 7 días',meqPropia()?'sem':'per')+t('vencidos',c.vencidos,c.cola?'esperan turno':'vencidos',meqPropia()?'pven':'ven')+t('n',c.negociacion,'en negociación',meqPropia()?'pneg':'neg')+'</div></div>';
 }
 function mqVencidos(P){
   const L=P.filter(p=>p.vencidos>0).sort((a,b)=>b.vencidos-a.vencidos),tot=P.some(p=>p.vencidos==null)?null:L.reduce((a,p)=>a+p.vencidos,0);
-  return mqBloque('ven',tot?'rojo':'verde','ven','Vencidos',tot==null?'No se pudo leer la agenda':tot?'Los tiene'+(L.length>1?'n ':' ')+L.slice(0,2).map(p=>p.nombre.split(' ')[0]).join(' y ')+(L.length>2?' y '+(L.length-2)+' más':''):'Todos están al día',tot,
-    L.map(p=>'<button type="button" class="mqf" data-mq-per="'+eqEsc(p.id)+'"><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc('El más viejo: '+(p.vencidas[0].empresa||p.vencidas[0].tipo)+', '+mqHace(p.vencidas[0].dias))+'</small></div><em class="r">'+p.vencidos+'</em></button>').join('')||'<p class="va">Nada vencido.</p>');
+  return mqBloque('ven',tot?(mqCola()?'ambar':'rojo'):'verde','ven',mqCola()?'Esperan su turno':'Vencidos',tot==null?'No se pudo leer la agenda':tot?'Los tiene'+(L.length>1?'n ':' ')+L.slice(0,2).map(p=>p.nombre.split(' ')[0]).join(' y ')+(L.length>2?' y '+(L.length-2)+' más':''):'Todos están al día',tot,
+    L.map(p=>'<button type="button" class="mqf" data-mq-per="'+eqEsc(p.id)+'"><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+eqEsc('El más viejo: '+(p.vencidas[0].empresa||p.vencidas[0].tipo)+', '+mqHace(p.vencidas[0].dias))+'</small></div><em'+(mqCola()?'':' class="r"')+'>'+p.vencidos+'</em></button>').join('')||'<p class="va">'+(mqCola()?'Todo cabe en el día.':'Nada vencido.')+'</p>');
 }
 function mqNegocios(P,total){
   const L=P.flatMap(p=>(p.negocios||[]).filter(n=>n.etapa==='Negociación').map(n=>Object.assign({p},n))).sort((a,b)=>(b.dias||0)-(a.dias||0)),q=L[0];
@@ -5850,13 +5852,13 @@ function mqNegocios(P,total){
 function mqDecidir(L){
   mqDec=L;const rojo=L.some(x=>x.tono==='rojo'),n=L.filter(x=>x.tono!=='verde').length;
   return mqBloque('dec',n?(rojo?'rojo':'ambar'):'verde','dec','Para decidir',n?L[0].titulo:L.length?'Nada urgente, y hay algo para felicitar':'Nada urgente',n||null,
-    L.map((x,i)=>'<div class="mqf"><div class="bd"><b>'+eqEsc(x.titulo)+'</b><small>'+eqEsc(x.texto)+'</small></div>'+(x.mensaje&&mqPuede(x.persona)?'<button type="button" class="mqp" data-mq-preg="'+i+'">'+(x.tono==='verde'?'Escribirle':'Preguntar')+'</button>':'')+'</div>').join('')||'<p class="va">Nadie acumula vencidos ni bajó a la mitad.</p>');
+    L.map((x,i)=>'<div class="mqf"><div class="bd"><b>'+eqEsc(x.titulo)+'</b><small>'+eqEsc(x.texto)+'</small></div>'+(x.mensaje&&mqPuede(x.persona)?'<button type="button" class="mqp" data-mq-preg="'+i+'">'+(x.tono==='verde'?'Escribirle':'Preguntar')+'</button>':'')+'</div>').join('')||'<p class="va">Nadie acumula seguimientos ni bajó a la mitad.</p>');
 }
 function mqPersonas(P){
   const pres={};EQ.personas.forEach(p=>{if(p.presencia)pres[p.id]=eqLinea(p)[0]});
   const act=P.filter(p=>p.hoy>0).length;
   return mqBloque('per','','per','Cada persona',act?mqN(act,'ha gestionado hoy','han gestionado hoy'):'Nadie ha gestionado hoy',P.length,
-    P.map(p=>'<button type="button" class="mqf" data-mq-per="'+eqEsc(p.id)+'"><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc(mqIni(p.nombre))+(pres[p.id]?'<i class="eqd '+pres[p.id]+'"></i>':'')+'</div><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+p.hoy+' hoy · '+p.semana+' en 7 días · '+mqCuando(p.ultima)+'</small></div>'+mqEstado(p.vencidos)+'</button>').join('')||'<p class="va">Todavía no hay nadie en el equipo.</p>');
+    P.map(p=>'<button type="button" class="mqf" data-mq-per="'+eqEsc(p.id)+'"><div class="av" style="--av:'+avColor(p.nombre)+'">'+eqEsc(mqIni(p.nombre))+(pres[p.id]?'<i class="eqd '+pres[p.id]+'"></i>':'')+'</div><div class="bd"><b>'+eqEsc(p.nombre)+'</b><small>'+p.hoy+' hoy · '+p.semana+' en 7 días · '+mqCuando(p.ultima)+'</small></div>'+mqEstado(p.vencidos,p.ausente)+'</button>').join('')||'<p class="va">Todavía no hay nadie en el equipo.</p>');
 }
 function meqCuenta(c){return mqHoy(c,c.personas)+mqDecidir(c.decidir)+mqPersonas(c.personas)+mqVencidos(c.personas)+mqNegocios(c.personas,c.negociacion)}
 // Los tres bloques de una persona. `mia`: es la propia gestión, y tocar una empresa la abre.
@@ -5864,8 +5866,8 @@ function mqDeUno(p,mia){
   const v=MEQ.todo?p.vencidas:p.vencidas.slice(0,mia?5:3);
   const fila=(x,b)=>{const t='<div class="bd"><b>'+eqEsc(x.empresa||x.tipo)+'</b><small>'+eqEsc(b)+'</small></div>';return mia&&x.id?'<button type="button" class="mqf" data-mq-emp="'+eqEsc(x.id)+'" data-n="'+eqEsc(x.empresa||'')+'">'+t+'<span class="mqv">Abrir ›</span></button>':'<div class="mqf">'+t+'</div>'};
   const sem=mqBloque('sem','','sem',mia?'Mis últimos 7 días':'Sus últimos 7 días','Los 7 anteriores: '+p.antes,p.semana,mqBarras(p.dias,52,true));
-  const ven=mqBloque('pven',p.vencidos?'rojo':'verde','ven','Vencidos',p.vencidos==null?'No se pudo leer la agenda':p.vencidos?'El más viejo, '+mqHace(p.vencidas[0].dias):mia?'Estás al día':'Está al día',p.vencidos,
-      !p.vencidos?'<p class="va">Nada vencido.</p>':v.map(x=>fila(x,(x.empresa?x.tipo+' · ':'')+mqHace(x.dias))).join('')
+  const ven=mqBloque('pven',p.vencidos?(mqCola()?'ambar':'rojo'):'verde','ven',mqCola()?'Esperan su turno':'Vencidos',p.vencidos==null?'No se pudo leer la agenda':p.vencidos?'El más viejo, '+mqHace(p.vencidas[0].dias):mia?'Estás al día':'Está al día',p.vencidos,
+      !p.vencidos?'<p class="va">'+(mqCola()?'Todo cabe en el día.':'Nada vencido.')+'</p>':v.map(x=>fila(x,(x.empresa?x.tipo+' · ':'')+mqHace(x.dias))).join('')
       +(p.vencidas.length>v.length?'<button type="button" class="bk" data-mq-todo>Ver '+(p.vencidos>p.vencidas.length?'los '+p.vencidas.length+' más viejos':'los '+p.vencidos)+'</button>':p.vencidos>v.length?'<p class="va">Son los '+v.length+' más viejos; los demás, en '+(mia?'tu Tablero':'Atlas')+'.</p>':''));
   const neg=mqBloque('pneg','verde','neg',mia?'Mis negocios':'Sus negocios',p.negocios==null?'No se pudo leer el pipeline':p.negocios.length?'Calificados y en negociación':'Nada calificado ni en negociación',p.total_negocios,
       (p.negocios||[]).map(n=>fila(n,n.etapa+(n.dias==null?'':n.dias?' · '+mqN(n.dias,'día','días')+' sin gestión':' · gestionado hoy'))).join('')||'<p class="va">Nada por ahora.</p>');
