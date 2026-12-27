@@ -495,14 +495,24 @@ body.asheet #asheet{transform:none}
 #redov .racts a{background:#1f9d55;color:#fff;flex:1.6}
 #redov .racts button{background:var(--q4b);color:var(--ink)}
 #redov.cargando textarea{opacity:.55}
-#a-como{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#a-como{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 #a-como button{padding:10px;border-radius:12px;background:var(--q4b);font-weight:700;font-size:13.5px}
-#a-como button.on{background:var(--blue);color:#fff}
+#a-como button.on,#a-cuando button.on{background:var(--blue);color:#fff}
+#a-como button.op{flex:1 0 100%;text-align:left;padding:11px 13px}#a-como button.op small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:1px}
+#a-como span{font-size:12.5px;color:var(--mut)}
+#a-cuando{display:none;gap:7px;margin-top:8px}#a-cuando.show{display:flex}#a-cuando button{padding:9px 14px;border-radius:12px;background:var(--q4b);font-weight:700;font-size:13px}
+#a-otro{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:7px 9px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+#a-nota{margin-top:9px}
+#esp{display:none;margin:12px 2px 0;border:1px dashed var(--line);border-radius:14px;background:var(--card);padding:12px 14px}#esp.on{display:block}
+#esp>button{display:block;width:100%;text-align:left;background:none;font-size:12.5px;color:var(--mut);line-height:1.4}#esp>button b{display:block;font-size:14px;color:var(--ink)}
+#esp .list{margin-top:10px}
+/* 26-dic · lo que espera su turno no se pinta de rojo: no es una deuda. */
+#esp .card,#esp .card[data-q]{--qc:var(--q4);background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:none}#esp .card .tt{color:var(--ink)}#esp .card .chk{border-color:var(--mut);background:none}
 #a-nota{width:100%;min-height:74px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;color:var(--ink);background:var(--card);resize:vertical}
 #a-err{color:var(--q1);font-size:13px;font-weight:600;min-height:18px;margin-top:6px}
 #asheet .big{display:block;width:100%;padding:14px;border-radius:14px;font-weight:700;margin-top:8px}
 #a-ok{background:var(--blue);color:#fff}
-#a-sin,#a-rep{background:var(--q4b);color:var(--ink)}
+#a-rep{background:var(--q4b);color:var(--ink)}
 #a-repbox{display:none;margin-top:8px}
 #a-repbox.show{display:block}
 /* ---------- asignar tareas entre cuentas ---------- */
@@ -1206,6 +1216,7 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
       <div class="quad" data-q="3"><div class="qh"><div><strong>Salir rápido</strong><small>Urgente, poco importante</small></div><span></span></div><div class="list"></div></div>
       <div class="quad" data-q="4"><div class="qh"><div><strong>Después</strong><small>Ni urgente ni importante</small></div><span></span></div><div class="list"></div></div>
     </div>
+    <div id="esp"></div>
     <div id="bubs"></div>
     <div id="saltos" aria-label="Ir a un cuadro"></div>
     <div id="atl-sug"></div>
@@ -1281,14 +1292,13 @@ nav{border-top:1px solid var(--line);box-shadow:0 -1px 2px rgba(15,23,42,.04)}
   <div id="a-acts"></div>
   <button type="button" class="big" id="a-emp">Ver la empresa y anotar cómo me fue</button>
   <div id="a-ask">
-    <div class="lbl" id="a-como-l">¿Cómo salió?</div>
-    <div id="a-como"><button type="button" data-como="contesto">📞 Contestó</button><button type="button" data-como="no_contesta">📵 No contestó</button><button type="button" data-como="escribi_whatsapp">💬 Le escribí por WhatsApp</button><button type="button" data-como="escribi_correo">✉️ Le escribí por correo</button></div>
-    <div class="lbl" id="a-nota-l">Nota para Atlas</div>
-    <textarea id="a-nota"></textarea>
+    <div class="lbl" id="a-como-l">¿Qué pasó?</div>
+    <div id="a-como"></div>
+    <div id="a-cuando"><button type="button" data-dias="1">Mañana</button><button type="button" data-dias="3">En 3 días</button><input type="date" id="a-otro" aria-label="Otro día"></div>
+    <textarea id="a-nota" placeholder="Nota (opcional): ¿en qué quedaron?" aria-label="Nota (opcional): ¿en qué quedaron?"></textarea>
   </div>
   <div id="a-err"></div>
   <button type="button" class="big" id="a-ok">Ya lo hice · guardar en Atlas</button>
-  <button type="button" class="big" id="a-sin">Cerrar sin anotar</button>
   <button type="button" class="big" id="a-rep">Reprogramar</button>
   <div id="a-repbox">
     <div class="drow"><label>Día<input type="date" id="a-date"></label><label>Hora<input type="time" id="a-time"></label></div>
@@ -1389,7 +1399,7 @@ function store(){
 const save=()=>{track();store();syncSoon();cloudSoon();ocuSoon()};
 // Los pendientes que vienen de la agenda de Atlas (si la cuenta está conectada). No son de Mi día: no se guardan en
 // la cuenta ni se suben; se leen de Atlas y viven sólo en este dispositivo.
-let ATLAS=[];
+let ATLAS=[],COLA=null;   // COLA (26-dic): {tope, hechos, esperan, ausente} de la cola del día de Atlas
 const byId=id=>S.tasks.find(t=>t.id===id)||ATLAS.find(t=>t.id===id);
 const getItem=id=>byId(id)||S.rules.find(r=>r.id===id)||S.extra.find(r=>r.id===id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -1431,7 +1441,7 @@ function horasTxt(t){const x=t12(new Date(t.due)),y=t12(new Date(tEnd(t)));retur
 function unaPorGrupo(L){const p={};L.forEach(t=>{if(t.g&&(!p[t.g]||t.due<p[t.g].due))p[t.g]=t});return L.filter(t=>!t.g||p[t.g]===t)}
 const fmtDue=d=>fmtDay(d)+' · '+fmtTime(d);
 function dueClass(t){
-  if(!t.due||t.done)return '';
+  if(!t.due||t.done||t.cola)return '';   // 26-dic · lo de la cola de Atlas toca hoy o espera su turno: no es una deuda
   const ms=(t.dia&&dayDiff(new Date(t.due))===0?tEnd(t):new Date(t.due))-Date.now();
   return ms<0?'late':ms<864e5?'soon':'';
 }
@@ -1676,8 +1686,10 @@ function cardEl(t,o){
     // 17-nov · Fabián: el NIT en todas las empresas del tablero. Va en esta misma línea pequeña (no agranda la tarjeta).
     const co=[t.empresa&&t.empresa.nit?'NIT '+nitFmt(t.empresa):'',t.empresa&&t.empresa.nombre,t.contacto&&t.contacto.nombre].filter(Boolean).join(' · ');
     if(co){const e=document.createElement('div');e.className='co';e.textContent=co;c.querySelector('.ct').appendChild(e)}
+    if(t.colaPor){const e=document.createElement('div');e.className='co';e.style.fontWeight='700';e.style.color=/^Ya contest/.test(t.colaPor)?'#15803d':'var(--blue)';e.textContent=t.colaPor;c.querySelector('.ct').appendChild(e)}   // 26-dic
   }
-  if(o.note||t.due){
+  const colaVieja=!!t.cola&&!!t.due&&dayDiff(new Date(t.due))<0;   // 26-dic · la fecha vieja no se enseña: toca hoy, o espera
+  if(o.note||(t.due&&!colaVieja)){
     const d=document.createElement('div'),dd=t.due&&new Date(t.due),cls=o.note?(o.noteCls||''):dueClass(t);
     d.className='due '+cls;
     d.textContent=(t.rule&&!o.note?'↻ ':'')+(o.note||(cls==='late'?(dayDiff(dd)<0?'Viene de '+fmtDay(dd).toLowerCase():'Atrasada · '+spanTxt(t)):spanTxt(t)));
@@ -1688,7 +1700,8 @@ function cardEl(t,o){
   // La pastilla .due sigue ahí para pantallas anchas; el CSS decide cuál se ve.
   if(o.hora){
     const h=document.createElement('div');h.className='hr';
-    if(t.due){
+    if(colaVieja){const s=document.createElement('small');s.textContent=t.cola==='hoy'?'hoy':'en espera';h.appendChild(s)}
+    else if(t.due){
       const dd=new Date(t.due),x=t12(dd),b=document.createElement('b'),ap=document.createElement('i'),s=document.createElement('small');
       if(t.dia){b.className='td';b.textContent='Todo el día'}   // en las de varios días, la fecha ya va en la etiqueta
       else{b.textContent=x[0].indexOf(':')<0?x[0]+':00':x[0];ap.textContent=x[1]==='a. m.'?'am':'pm';b.appendChild(ap)}
@@ -1714,7 +1727,7 @@ let calM=null,selDay=null;
 const dueK=t=>t.due?ymd(new Date(t.due)):null, doneK=t=>t.done&&t.doneAt?ymd(new Date(t.doneAt)):null;
 function dayInfo(k,todayK){
   const done=S.tasks.filter(t=>doneK(t)===k);let missed=[],planned=[];
-  const todo=S.tasks.concat(ATLAS);
+  const todo=S.tasks.concat(ATLAS.filter(t=>!t.cola||(k===todayK?t.cola==='hoy':dueK(t)===k&&k>todayK)));   // 26-dic · la cola de Atlas
   if(k<todayK)missed=todo.filter(t=>t.due&&dueK(t)<=k&&(!t.done||doneK(t)>k));
   else if(k===todayK)planned=todo.filter(t=>!t.done&&t.due&&dueK(t)<=k);
   else planned=todo.filter(t=>!t.done&&dueK(t)===k);
@@ -1724,6 +1737,19 @@ function dayInfo(k,todayK){
    Salen cuando el tablero tiene muchas tarjetas (SALTOS_MIN) o es más largo que dos pantallas. En pantallas anchas (cuadrícula
    2×2) no hacen falta. */
 const SALTOS_MIN=10,SALTOS_TXT={1:'YA',3:'RÁP',2:'PLAN',4:'DESP'};
+/* 26-dic · «N ESPERAN SU TURNO» (maqueta_cierre_y_cola.html, «Sí, las tres»). Medido: 64 seguimientos en rojo para una sola persona.
+   El tablero muestra lo que toca hoy; lo demás espera aquí, cerrado, sin rojo ni «atrasada». Se abre para adelantar una. */
+let espAbierta=false;
+function esperaPaint(L){
+  const E=document.getElementById('esp');if(!E)return;E.textContent='';
+  const aus=COLA&&COLA.ausente;E.classList.toggle('on',!!L.length||!!aus);if(!L.length&&!aus)return;
+  const b=document.createElement('button'),t=document.createElement('b');b.type='button';
+  t.textContent=aus?'Estás ausente hasta el '+fmtDay(new Date(aus.hasta+'T12:00:00')).toLowerCase():L.length+(L.length===1?' espera su turno':' esperan su turno')+(espAbierta?' ▴':' ▾');
+  b.append(t,document.createTextNode(aus?'Tus '+L.length+' seguimientos están en pausa. Al volver, primero los que ya contestaron.':'Entran solas a medida que avanzas. Si quieres adelantar una, ábrela aquí.'));
+  b.setAttribute('aria-expanded',String(espAbierta));
+  b.addEventListener('click',()=>{espAbierta=!espAbierta;render()});E.appendChild(b);
+  if(espAbierta&&L.length){const l=document.createElement('div');l.className='list';L.forEach(x=>l.appendChild(cardEl(x)));E.appendChild(l)}
+}
 function saltosPaint(board){
   const S2=document.getElementById('saltos');if(!S2)return;S2.textContent='';
   const n={1:0,2:0,3:0,4:0};(board||[]).forEach(t=>{if(n[t.q]!=null)n[t.q]++});
@@ -1803,18 +1829,20 @@ function render(){
   const late=open.filter(t=>t.due&&dueClass(t)==='late').length;
   const today=open.filter(t=>t.due&&dayDiff(new Date(t.due))===0&&new Date(t.due)>=now).length;
   // 2026-11-11 · Estética A: resumen del día. Cuenta lo que tenía fecha para HOY: cuántas van hechas y cuántas faltan.
-  {const deHoy=S.tasks.filter(t=>t.due&&!t.dia&&dayDiff(new Date(t.due))===0),hechas=deHoy.filter(t=>t.done).length,tot=deHoy.length,faltan=tot-hechas;
+  // 26-dic · + la cola del día de Atlas: hasta 8 seguimientos (netlify/lib/cola-dia.js), y lo que ya se cerró hoy.
+  const colaHoy=ATLAS.filter(t=>t.cola==='hoy'),espera=ATLAS.filter(t=>t.cola==='espera'&&t.colaOrden!=null).sort((a,b)=>a.colaOrden-b.colaOrden);
+  {const deHoy=S.tasks.filter(t=>t.due&&!t.dia&&dayDiff(new Date(t.due))===0),cH=COLA&&atlasLink?COLA.hechos||0:0,hechas=deHoy.filter(t=>t.done).length+cH,tot=deHoy.length+colaHoy.length+cH,faltan=tot-hechas;
    const R=$('#res');if(R){R.textContent='';
     const ring=document.createElement('div');ring.className='ring';ring.style.setProperty('--p',tot?Math.round(hechas/tot*100):0);ring.textContent=tot?hechas+'/'+tot:'–';
     const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
-    b.textContent=!tot?'Nada con fecha para hoy':hechas===tot?'¡Día completo! '+tot+' de '+tot+' hechas':hechas===0?(tot===1?'Tienes 1 para hoy':'Tienes '+tot+' para hoy'):'Vas bien: '+hechas+' de '+tot+' hechas';
-    s.textContent=(tot?(faltan?(faltan===1?'Falta 1':'Faltan '+faltan)+' por hacer':'Todo lo de hoy está hecho'):'Agrega una con el botón +')+' · '+(late?late+(late===1?' atrasada':' atrasadas'):'sin atrasos');
+    b.textContent=!tot?'Nada con fecha para hoy':hechas===tot?'¡Día completo! '+tot+' de '+tot+' hechas':hechas===0?(tot===1?'Hoy, esta':'Hoy, estas '+tot):'Vas bien: '+hechas+' de '+tot+' hechas';
+    s.textContent=(tot?(faltan?(hechas?(faltan===1?'Falta 1':'Faltan '+faltan)+' por hacer':'Empieza por la primera'):'Todo lo de hoy está hecho'):'Agrega una con el botón +')+' · '+(late?late+(late===1?' atrasada':' atrasadas'):'sin atrasos');
     tx.append(b,s);R.append(ring,tx);}}
   // 18-nov · Fabián: «los botones de filtro sobran: cada cuadro tiene su contador». La fila de píldoras se quita; lo que sí
   // llevaba a otro lado queda como numerito en su pestaña de abajo (programadas → Calendario).
   const f=$('#focus');f.innerHTML='';
   // el tablero muestra lo de hoy, lo atrasado y lo que no tiene fecha; lo futuro espera en el calendario
-  const kToday=ymd(now),open1=unaPorGrupo(open),board0=open1.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open1.length-board0.length;
+  const kToday=ymd(now),open1=unaPorGrupo(open).filter(t=>t.cola!=='espera'),board0=open1.filter(t=>!t.due||dueK(t)<=kToday||(!t.rule&&dayDiff(new Date(t.due))<=30)),fut=open1.length-board0.length;
   // 2-dic · La más importante (de hoy, atrasada o sin fecha) sale del cuadro y va en su franja, encima de todo.
   const esTope=t=>t.top&&(!t.due||dueK(t)<=kToday),board=board0.filter(t=>!esTope(t)),topes=board0.filter(esTope).sort((a,b)=>(a.due?tStart(a):9e15)-(b.due?tStart(b):9e15));
   {const T=$('#tope');T.textContent='';
@@ -1858,6 +1886,7 @@ function render(){
     num.setAttribute('role',sobran?'button':'');num.setAttribute('aria-label',sobran?(abierto?'Mostrar solo '+corte:'Ver las '+items.length):'');
     num.onclick=sobran?alternar:null;
   });
+  esperaPaint(espera);   // 26-dic
   saltosPaint(board);   // 25-nov · etiquetas laterales
   // agenda
   const A=$('#v-agenda');A.textContent='';
@@ -3165,7 +3194,9 @@ async function atlasCall(llamada,enlace,keepalive,senal){
 function atlasMap(e){
   // 1-dic · Fabián: «si tengo algo que hacer a la 1 p. m., que me avise a esa hora, y así de forma consecutiva». Las de
   // Atlas sin hora propia (las 9:00 en punto) traen su turno del servidor (9:00, 9:30, 10:00…): la tarjeta y el aviso dicen lo mismo.
-  const id='A:'+e.id,due=e.turno||e.fecha||null,hh=atlasHechoDe(e.company_id);
+  const id='A:'+e.id,due=e.turno||e.fecha||null;let hh=atlasHechoDe(e.company_id);
+  // 26-dic · Si la cola dice que toca HOY, la gestión de hace unos días no la manda a «Después» (sólo la de hoy mismo).
+  if(hh&&e.cola==='hoy'&&dayDiff(new Date(hh))<0)hh=null;
   // 25-nov · Sin lugar propio y con la empresa gestionada hace poco: al final de «Después» (ver atlasMarcarHecho).
   let p=atlasPrefs[id]||(hh?{q:4,band:bandOf(due),order:Math.floor(hh/1000)}:{});
   // 26-nov · Fabián reprogramó 2 seguimientos (p. ej. Nutramerican al 18-dic, mismo id en Atlas) y seguían en «Hacer ya»:
@@ -3177,15 +3208,18 @@ function atlasMap(e){
   return {id,aid:e.id,atlas:true,title:e.titulo||'Pendiente de Atlas',q:p.q||bandOf(due)||2,band:p.q?p.band:bandOf(due),order:p.order!=null?p.order:-1,
     due,end:due&&e.duracion_min?new Date(new Date(due).getTime()+e.duracion_min*6e4).toISOString():null,
     done:false,notified:true,notas:e.notas||'',tipo:e.tipo||'',clase:e.clase||null,empresa:e.empresa||null,contacto:e.contacto||null,cid:e.company_id||null,
+    cola:e.cola||null,colaOrden:e.cola_orden,colaPor:e.cola_por||'',siContesta:e.si_contesta||'',   // 26-dic · la cola del día
     seguimiento:e.seguimiento||null};   // 22-nov · el mensaje ya escrito del botón de WhatsApp (faltaba aquí: el botón abría vacío)
 }
 // Para ordenar los de Atlas en el tablero (ver render): hoy por hora < atrasados del más reciente al más viejo < lo que viene.
 function atlasRango(t){
+  if(t.cola==='hoy'&&t.colaOrden!=null)return -9e15+t.colaOrden;   // 26-dic · la cola del día manda
   if(!t.due)return 3e15;const ms=new Date(t.due).getTime(),hoy=ymd(new Date());
   if(ymd(new Date(t.due))===hoy)return ms-1e15;          // hoy: primero, por hora
   if(ms<Date.now())return -ms;                            // atrasados: el más reciente primero
   return 2e15+ms;                                         // lo que viene
 }
+COLA=lsGet('midia.atlas.cola',null);
 function atlasSet(evs){ATLAS=(evs||[]).map(atlasMap);lsSet('midia.atlas.cache',evs||[])}
 // El cuadrante y el orden que les des aquí son tuyos: se recuerdan en este celular, Atlas no los conoce.
 function atlasKeep(){
@@ -3230,7 +3264,7 @@ async function atlasLoad(force){
   try{
     const j=await atlasCall({operacion:'listar'});
     if(j.status===401&&/Atlas/.test(j.error||'')){atlasLink=null;lsSet('midia.atlas',null);atlasSet([]);toast('La conexión con Atlas ya no está activa');}   // 12-nov · el 401 de la sesión de Mi día dice «Mi día», no «Atlas»: ese no corta
-    else if(j.ok&&Array.isArray(j.eventos)){atlasAt=Date.now();meqRol(j);atlasSet(j.eventos);escalate();syncSoon();ocuSoon();if(j.aviso)toast(j.aviso)}
+    else if(j.ok&&Array.isArray(j.eventos)){atlasAt=Date.now();meqRol(j);COLA=j.cola||null;lsSet('midia.atlas.cola',COLA);atlasSet(j.eventos);escalate();syncSoon();ocuSoon();if(j.aviso)toast(j.aviso)}
     else if(force&&j.error)toast('Atlas: '+j.error);
     if(!drag&&!document.body.classList.contains('sheet')&&!document.body.classList.contains('asheet'))render();
   }catch(e){if(force)toast('No hubo conexión con Atlas; se muestra lo último que se trajo')}
@@ -3498,13 +3532,20 @@ function openAtlas(t){
   if(/^[^\s@]+@[^\s@]+$/.test(mail))link('Correo','mailto:'+mail,'','correo');
   acts.style.display=acts.children.length?'':'none';
   // Las mismas preguntas que el «Ya lo hice» de Atlas: una llamada pregunta si contestó; lo interno se cierra sin más.
+  // 26-dic · CIERRE DE UN TOQUE (gemelo de radar/cierre-con-nota.js del panel): se toca qué pasó y la nota es opcional. Ya no existe
+  // «Cerrar sin anotar»: medido, 87 de 102 cierres de una asesora iban así porque anotar exigía escribir.
   $('#a-ask').style.display=t.clase?'':'none';
-  $('#a-como-l').style.display=$('#a-como').style.display=t.clase==='llamada'?'':'none';
-  $('#a-nota-l').textContent=t.clase==='reunion'?'¿Cómo salió la reunión?':t.clase==='llamada'?'Nota para Atlas':'¿Algo que anotar?';
   $('#a-nota').value='';$('#a-err').textContent='';
-  $$('#a-como button').forEach(b=>b.classList.toggle('on',b.dataset.como===aComo));
-  $('#a-ok').textContent=t.clase?'Ya lo hice · guardar en Atlas':'Ya lo hice';
-  $('#a-sin').style.display=t.clase?'':'none';
+  aDias=0;$('#a-otro').value='';
+  const C=$('#a-como');C.textContent='';
+  const op=(id,txt,sub)=>{const b=document.createElement('button');b.type='button';b.dataset.como=id;b.textContent=txt;if(sub){b.className='op';const s=document.createElement('small');s.textContent=sub;b.appendChild(s)}b.onclick=()=>comoPinta(id);C.appendChild(b)};
+  if(t.clase==='llamada'){op('contesto','📞 Contestó',t.siContesta||'Atlas te propone cuándo volver a hablar');op('no_contesta','📵 No contestó','Atlas propone cuándo y por dónde insistir')}
+  else op('hecho',t.clase==='reunion'?'✅ Se hizo':'✅ Ya lo hice',t.clase==='reunion'?'Queda anotada como contacto logrado':'Atlas espera la respuesta y te dice cuándo volver');
+  op('no_interesa','🚫 No le interesa','Sale de tus seguimientos');op('aun_no','⏳ Aún no lo hago','Queda en el mismo paso; eliges cuándo');
+  if(t.clase==='llamada'){const s=document.createElement('span');s.textContent='Le escribí por';C.appendChild(s);op('escribi_whatsapp','WhatsApp');op('escribi_correo','Correo')}
+  comoPinta(t.clase&&t.clase!=='llamada'?'hecho':'');
+  $('#a-ok').textContent=t.clase?'Guardar en Atlas':'Ya lo hice';
+  $('#a-rep').style.display=t.clase?'none':'';   // con «Aún no lo hago» sobra
   $('#a-repbox').classList.remove('show');
   $('#a-emp').style.display=t.cid?'':'none';   // 2026-11-11 · con empresa, se puede abrir su ficha y anotar el resultado completo
   const d=t.due?new Date(t.due):new Date();$('#a-date').value=ymd(d);$('#a-time').value=hm(d);
@@ -4348,7 +4389,14 @@ function wsRegistro(){
     }catch(x){go.disabled=false;mal('Sin conexión. Lo que escribiste sigue aquí; inténtalo de nuevo.')}
   });
 }
-$$('#a-como button').forEach(b=>b.onclick=()=>{aComo=b.dataset.como;$$('#a-como button').forEach(x=>x.classList.toggle('on',x===b))});
+let aDias=0;
+function comoPinta(id){
+  aComo=id;$$('#a-como button').forEach(x=>x.classList.toggle('on',x.dataset.como===id));
+  const aun=id==='aun_no';$('#a-cuando').classList.toggle('show',aun);$('#a-nota').style.display=aun?'none':'';$('#a-err').textContent='';
+  $$('#a-cuando button').forEach(x=>x.classList.toggle('on',+x.dataset.dias===aDias));
+}
+$$('#a-cuando button').forEach(b=>b.onclick=()=>{aDias=+b.dataset.dias;$('#a-otro').value='';comoPinta('aun_no')});
+$('#a-otro').onchange=()=>{aDias=0;comoPinta('aun_no')};
 async function atlasDo(llamada,okMsg){
   const t=aCur,err=$('#a-err');if(!t)return;
   err.style.color='var(--mut)';err.textContent='Guardando en Atlas…';
@@ -4356,23 +4404,30 @@ async function atlasDo(llamada,okMsg){
     const j=await atlasCall(Object.assign({id:t.aid},llamada));
     if(!j.ok){err.style.color='var(--q1)';err.textContent=j.error||'Atlas no lo guardó. Inténtalo de nuevo.';return}
     closeAtlas();toast(j.aviso||okMsg);atlasAt=0;
-    if(llamada.operacion==='cerrar'||(llamada.operacion==='gestion'&&j.cerrado)){ATLAS=ATLAS.filter(x=>x.id!==t.id);atlasMarcarHecho(t.cid);render()}   // 25-nov · lo siguiente del ciclo, al final de «Después»
+    if(llamada.operacion==='cerrar'||(llamada.operacion==='gestion'&&j.cerrado)){ATLAS=ATLAS.filter(x=>x.id!==t.id);if(COLA)COLA.hechos=(COLA.hechos||0)+1;atlasMarcarHecho(t.cid);render()}   // 25-nov · lo siguiente del ciclo, al final de «Después»
     atlasLoad(true);
   }catch(e){err.style.color='var(--q1)';err.textContent='Sin conexión. Lo que escribiste sigue aquí; inténtalo de nuevo.'}
 }
 $('#a-ok').onclick=()=>{
   const t=aCur;if(!t)return;const nota=$('#a-nota').value.trim();
   const mal=m=>{$('#a-err').style.color='var(--q1)';$('#a-err').textContent=m};
+  if(t.clase&&aComo==='aun_no'){
+    const dia=$('#a-otro').value,v=t.due?new Date(t.due):null;let d;
+    if(dia){const [y,m,da]=dia.split('-').map(Number);d=new Date(y,m-1,da)}
+    else if(aDias){d=new Date();d.setDate(d.getDate()+aDias);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1)}
+    else{mal('Elige para cuándo lo dejas.');return}
+    d.setHours(v?v.getHours():9,v?v.getMinutes():0,0,0);
+    if(d.getTime()<=Date.now()){mal('Elige un día que no haya pasado.');return}
+    atlasDo({operacion:'reprogramar',fecha:d.toISOString()},'Listo: te lo recuerdo '+fmtDay(d).toLowerCase());return;
+  }
   if(t.clase==='llamada'){
-    if(!aComo){mal('Marca cómo salió: contestó, no contestó o le escribiste.');return}
+    if(!aComo){mal('Toca qué pasó.');return}
     // «Le escribí» va por la misma operación que la ficha de la empresa (gestion + evento_id): guarda el intento con su canal y
     // cierra este pendiente. Atlas ya la tenía. La nota aquí es opcional: el botón ya dice qué pasó.
     if(/^escribi_/.test(aComo)){atlasDo({operacion:'gestion',company_id:t.cid,accion:aComo,nota,evento_id:t.aid},'Guardado en Atlas');return}
   }
-  if(t.clase&&!nota){$('#a-err').style.color='var(--q1)';$('#a-err').textContent='Escribe qué pasó, o usa «Cerrar sin anotar».';return}
-  atlasDo({operacion:'cerrar',nota,como:aComo},'Guardado en Atlas');
+  atlasDo({operacion:'cerrar',nota,como:aComo||undefined},'Guardado en Atlas');
 };
-$('#a-sin').onclick=()=>atlasDo({operacion:'cerrar',nota:''},'Cerrado en Atlas');
 $('#a-rep').onclick=()=>$('#a-repbox').classList.toggle('show');
 $('#a-repok').onclick=()=>{
   const d=$('#a-date').value,h=$('#a-time').value||'09:00';
